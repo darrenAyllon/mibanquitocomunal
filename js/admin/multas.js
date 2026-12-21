@@ -36,7 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     iniciarModulo();
 });
 
-aasync function iniciarModulo() {
+async function iniciarModulo() {
     try {
         // 1. Verificar sesión desde localStorage
         const stored = localStorage.getItem('currentUser');
