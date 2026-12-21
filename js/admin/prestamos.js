@@ -42,15 +42,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function iniciarModulo() {
     try {
-        // 1. Verificar sesión
-        const { data: { session } } = await window.bcClient.auth.getSession();
+        // 1. Verificar sesión desde localStorage
+        const stored = localStorage.getItem('currentUser');
         if (!stored) {
             console.warn('[PRESTAMOS] Sin sesión, redirigiendo...');
             window.location.href = '../index.html';
             return;
         }
-        State.currentUser = session.user;
-        console.log('✅ [PRESTAMOS] Sesión:', session.user.email);
+        const user = JSON.parse(stored);
+        State.currentUser = user;
+        console.log('✅ [PRESTAMOS] Sesión:', user.nombres);
         
         // 2. Actualizar header con nombre del admin
         await cargarNombreAdmin();
@@ -58,10 +59,10 @@ async function iniciarModulo() {
         // 3. Cargar datos
         await cargarCiclo();
         await cargarDatos();
-        
-        console.log('✅ [PRESTAMOS] Módulo iniciado correctamente');
+
+        console.log('✅ [PRESTAMOS] Módulo iniciado');
     } catch (e) {
-        console.error('❌ [PRESTAMOS] Error en inicialización:', e);
+        console.error('❌ [PRESTAMOS] Error en inicialización:', e.message);
     }
 }
 

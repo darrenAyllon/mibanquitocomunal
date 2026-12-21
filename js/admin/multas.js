@@ -36,12 +36,18 @@ document.addEventListener('DOMContentLoaded', () => {
     iniciarModulo();
 });
 
-async function iniciarModulo() {
+aasync function iniciarModulo() {
     try {
-        const { data: { session } } = await window.bcClient.auth.getSession();
-        
-        State.currentUser = session.user;
-        console.log('✅ [MULTAS] Sesión:', session.user.email);
+        // 1. Verificar sesión desde localStorage
+        const stored = localStorage.getItem('currentUser');
+        if (!stored) {
+            console.warn('[MULTAS] Sin sesión, redirigiendo...');
+            window.location.href = '../index.html';
+            return;
+        }
+        const user = JSON.parse(stored);
+        State.currentUser = user;
+        console.log('✅ [MULTAS] Sesión:', user.nombres);
         
         await cargarNombreAdmin();
         await cargarCiclo();
@@ -51,7 +57,7 @@ async function iniciarModulo() {
         
         console.log('✅ [MULTAS] Módulo iniciado');
     } catch (e) {
-        console.error('❌ [MULTAS] Error:', e);
+        console.error('❌ [MULTAS] Error en inicialización:', e.message);
     }
 }
 
