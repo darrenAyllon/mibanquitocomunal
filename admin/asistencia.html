@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escanear Asistencia - Banquito Comunal</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <!-- Librería para escanear QR -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        .scanner-container { 
+            max-width: 600px; margin: 0 auto; padding: 20px; text-align: center; 
+        }
+        #reader { 
+            width: 100%; border-radius: 16px; overflow: hidden; 
+            border: 3px solid var(--primary); margin-bottom: 20px;
+        }
+        .scan-result {
+            background: var(--card-bg); padding: 24px; border-radius: 16px;
+            border: 1px solid var(--border); margin-top: 20px; display: none;
+        }
+        .scan-result.success { border-left: 4px solid #10b981; }
+        .scan-result.error { border-left: 4px solid #ef4444; }
+        .socio-info { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+        .socio-avatar { 
+            width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+            border: 2px solid var(--primary);
+        }
+        .btn-scan { 
+            background: var(--primary); color: white; border: none; padding: 12px 24px;
+            border-radius: 12px; font-size: 1rem; cursor: pointer; margin: 10px;
+        }
+        .btn-stop { background: #ef4444; }
+        .history-list { 
+            margin-top: 30px; text-align: left; max-height: 400px; overflow-y: auto;
+        }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 12px; border-bottom: 1px solid var(--border);
+        }
+        .history-time { color: var(--text-muted); font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+    <main class="scanner-container">
+        <h2>📷 Escanear Código QR de Asistencia</h2>
+        <p style="color: var(--text-muted); margin-bottom: 20px;">
+            Apunta la cámara al QR del socio para registrar su asistencia automáticamente
+        </p>
+
+        <!-- Área del Escáner -->
+        <div id="reader"></div>
+
+        <!-- Botones de Control -->
+        <div>
+            <button class="btn-scan" id="startBtn" onclick="startScanner()">▶️ Iniciar Cámara</button>
+            <button class="btn-scan btn-stop" id="stopBtn" onclick="stopScanner()" style="display:none;">⏹️ Detener</button>
+        </div>
+
+        <!-- Resultado del Escaneo -->
+        <div class="scan-result" id="scanResult">
+            <div class="socio-info">
+                <img src="" alt="Avatar" class="socio-avatar" id="resultAvatar">
+                <div style="text-align: left;">
+                    <h3 id="resultName" style="margin: 0;">Nombre del Socio</h3>
+                    <p id="resultDni" style="margin: 4px 0; color: var(--text-muted);">DNI: ---</p>
+                </div>
+            </div>
+            <div id="resultMessage"></div>
+        </div>
+
+        <!-- Historial de Hoy -->
+        <div class="history-list">
+            <h3>📋 Asistencias Registradas Hoy</h3>
+            <div id="historyContainer">
+                <p style="color: var(--text-muted); text-align: center; padding: 20px;">
+                    Aún no hay registros hoy
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script src="../js/supabase-client.js"></script>
+    <script>
+        let html5QrCode = null;
+        let isScanning = false;
+        let lastScanTime = 0;
+        const SCAN_COOLDOWN = 3000; // 3 segundos entre escaneos
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Verificar sesión de admin
+            const { data: { session } } = await window.bcClient.auth.getSession();
+            if (!session) { window.location.href = '../index.html'; return; }
+            
+            loadTodayHistory();
+        });
+
+        async function startScanner() {
+            try {
+                html5QrCode = new Html5Qrcode("reader");
+                
+                await html5QrCode.start(
+                    { facingMode: "environment" }, // Cámara trasera
+                    {
+                        fps: 10,
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0
+                    },
+                    onScanSuccess,
+                    onScanFailure
+                );
+                
+                isScanning = true;
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'inline-block';
+            } catch (err) {
+                alert('❌ Error al iniciar cámara: ' + err.message);
+                console.error(err);
+            }
+        }
+
+        function stopScanner() {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().then(() => {
+                    isScanning = false;
+                    document.getElementById('startBtn').style.display = 'inline-block';
+                    document.getElementById('stopBtn').style.display = 'none';
+                }).catch(err => console.error(err));
+            }
+        }
+
+        async function onScanSuccess(decodedText) {
+            // Evitar escaneos duplicados rápidos
+            const now = Date.now();
+            if (now - lastScanTime < SCAN_COOLDOWN) return;
+            lastScanTime = now;
+
+            // Pausar escáner temporalmente
+            if (html5QrCode) html5QrCode.pause();
+
+            try {
+                // Parsear datos del QR (formato: SOCIO:ID|DNI:DNI)
+                const parts = decodedText.split('|');
+                const socioId = parts[0].replace('SOCIO:', '');
+                const dni = parts[1]?.replace('DNI:', '') || '';
+
+                // Buscar socio en BD
+                const { data: socio, error: socioError } = await window.bcClient
+                    .from('usuarios')
+                    .select('*')
+                    .eq('id', socioId)
+                    .single();
+
+                if (socioError || !socio) {
+                    showResult(null, '❌ Socio no encontrado en el sistema', true);
+                    setTimeout(() => html5QrCode?.resume(), 2000);
+                    return;
+                }
+
+                // Verificar si ya registró asistencia hoy
+                const today = new Date().toISOString().split('T')[0];
+                const { data: existing } = await window.bcClient
+                    .from('asistencias')
+                    .select('id')
+                    .eq('usuario_id', socioId)
+                    .eq('fecha', today)
+                    .single();
+
+                if (existing) {
+                    showResult(socio, `⚠️ ${socio.nombres} ya registró asistencia hoy a las ${new Date(existing.hora_registro).toLocaleTimeString()}`, false);
+                    setTimeout(() => html5QrCode?.resume(), 3000);
+                    return;
+                }
+
+                // Registrar asistencia
+                const ahora = new Date();
+                const { error: insertError } = await window.bcClient
+                    .from('asistencias')
+                    .insert([{
+                        usuario_id: socioId,
+                        fecha: today,
+                        hora_registro: ahora.toISOString(),
+                        registrado_por: (await window.bcClient.auth.getSession()).data.session.user.id
+                    }]);
+
+                if (insertError) throw insertError;
+
+                showResult(socio, `✅ Asistencia registrada exitosamente a las ${ahora.toLocaleTimeString()}`, false);
+                loadTodayHistory(); // Actualizar historial
+                
+                // Reanudar escáner después de 3 segundos
+                setTimeout(() => html5QrCode?.resume(), 3000);
+
+            } catch (err) {
+                console.error(err);
+                showResult(null, '❌ Error al registrar: ' + err.message, true);
+                setTimeout(() => html5QrCode?.resume(), 2000);
+            }
+        }
+
+        function onScanFailure(error) {
+            // Ignorar errores de escaneo continuo (normal cuando no hay QR visible)
+            console.warn(`QR scan error: ${error}`);
+        }
+
+        function showResult(socio, message, isError) {
+            const resultDiv = document.getElementById('scanResult');
+            const avatar = document.getElementById('resultAvatar');
+            const name = document.getElementById('resultName');
+            const dni = document.getElementById('resultDni');
+            const msg = document.getElementById('resultMessage');
+
+            resultDiv.className = `scan-result ${isError ? 'error' : 'success'}`;
+            resultDiv.style.display = 'block';
+
+            if (socio) {
+                avatar.src = socio.foto_url || 'https://via.placeholder.com/60?text=?';
+                name.textContent = `${socio.nombres} ${socio.apellidos}`;
+                dni.textContent = `DNI: ${socio.dni || 'N/A'}`;
+            } else {
+                avatar.src = 'https://via.placeholder.com/60?text=❌';
+                name.textContent = 'Socio No Encontrado';
+                dni.textContent = '';
+            }
+
+            msg.innerHTML = `<p style="margin-top: 10px; font-weight: 600;">${message}</p>`;
+        }
+
+        async function loadTodayHistory() {
+            const today = new Date().toISOString().split('T')[0];
+            const { data: asistencias, error } = await window.bcClient
+                .from('asistencias')
+                .select('*, usuarios(nombres, apellidos, foto_url, dni)')
+                .eq('fecha', today)
+                .order('hora_registro', { ascending: false });
+
+            const container = document.getElementById('historyContainer');
+            
+            if (error || !asistencias || asistencias.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 20px;">Aún no hay registros hoy</p>';
+                return;
+            }
+
+            container.innerHTML = asistencias.map(a => `
+                <div class="history-item">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <img src="${a.usuarios?.foto_url || 'https://via.placeholder.com/40?text=?'}" 
+                             style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                        <div>
+                            <div style="font-weight: 600;">${a.usuarios?.nombres} ${a.usuarios?.apellidos}</div>
+                            <div style="font-size: 0.8rem; color: var(--text-muted);">DNI: ${a.usuarios?.dni || 'N/A'}</div>
+                        </div>
+                    </div>
+                    <div class="history-time">${new Date(a.hora_registro).toLocaleTimeString()}</div>
+                </div>
+            `).join('');
+        }
+
+        // Limpiar escáner al salir de la página
+        window.addEventListener('beforeunload', () => {
+            if (html5QrCode && isScanning) {
+                html5QrCode.stop().catch(() => {});
+            }
+        });
+    </script>
+</body>
+</html>
