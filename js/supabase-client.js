@@ -1,4 +1,6 @@
-// js/supabase-client.js — Cliente fetch directo (soporta claves sb_publishable_)
+// ============================================
+// SUPABASE CLIENT + AUTO-INYECCIÓN MOBILE
+// ============================================
 const SUPABASE_URL = 'https://egodbeftzzwfszeowzze.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
 
@@ -13,7 +15,6 @@ function makeSelect(table) {
   let selectCols = '*';
   let orderStr = null;
   let limitStr = null;
-
   const builder = {
     select(cols) { selectCols = cols || '*'; return builder; },
     eq(col, val) { params.push(`${col}=eq.${encodeURIComponent(val)}`); return builder; },
@@ -24,13 +25,9 @@ function makeSelect(table) {
     lte(col, val) { params.push(`${col}=lte.${encodeURIComponent(val)}`); return builder; },
     like(col, val) { params.push(`${col}=like.${encodeURIComponent(val)}`); return builder; },
     is(col, val) { params.push(`${col}=is.${val === null ? 'null' : val}`); return builder; },
-    in(col, vals) { params.push(`${col}=in.(${(vals || []).map(v => encodeURIComponent(v)).join(',')})`); return builder; },
-    order(col, opts = {}) {
-      orderStr = `order=${col}.${opts.ascending === false ? 'desc' : 'asc'}`;
-      return builder;
-    },
+    in(col, vals) { params.push(`${col}=in.(${(vals||[]).map(v=>encodeURIComponent(v)).join(',')})`); return builder; },
+    order(col, opts = {}) { orderStr = `order=${col}.${opts.ascending === false ? 'desc' : 'asc'}`; return builder; },
     limit(n) { limitStr = `limit=${n}`; return builder; },
-
     async single() {
       const url = buildUrl(table, selectCols, params, orderStr, limitStr || 'limit=1');
       const res = await fetch(url, { headers: _headers });
@@ -52,8 +49,7 @@ function makeSelect(table) {
           const data = res.status === 204 ? [] : await res.json();
           if (!res.ok) return resolve({ data: [], error: { message: `Error ${res.status}`, details: JSON.stringify(data) } });
           resolve({ data, error: null });
-        })
-        .catch(reject);
+        }).catch(reject);
     }
   };
   return builder;
@@ -68,10 +64,7 @@ function buildUrl(table, selectCols, params, orderStr, limitStr) {
 
 const bcClient = {
   from: (table) => ({
-    select: (cols = '*') => {
-      const b = makeSelect(table);
-      return b.select(cols);
-    },
+    select: (cols = '*') => makeSelect(table).select(cols),
     insert: (rows) => ({
       select: () => ({
         single: async () => {
@@ -92,10 +85,7 @@ const bcClient = {
           const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${encodeURIComponent(val)}`, {
             method: 'PATCH', headers: _headers, body: JSON.stringify(updates)
           });
-          if (!res.ok) {
-            const d = await res.json().catch(() => null);
-            return resolve({ error: { message: (d && d.message) || `Error ${res.status}`, details: JSON.stringify(d) } });
-          }
+          if (!res.ok) { const d = await res.json().catch(() => null); return resolve({ error: { message: (d && d.message) || `Error ${res.status}`, details: JSON.stringify(d) } }); }
           resolve({ error: null });
         }
       })
@@ -103,55 +93,68 @@ const bcClient = {
     delete: () => ({
       eq: (col, val) => ({
         then: async (resolve) => {
-          const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${encodeURIComponent(val)}`, {
-            method: 'DELETE', headers: _headers
-          });
-          if (!res.ok) {
-            const d = await res.json().catch(() => null);
-            return resolve({ error: { message: (d && d.message) || `Error ${res.status}`, details: JSON.stringify(d) } });
-          }
+          const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${encodeURIComponent(val)}`, { method: 'DELETE', headers: _headers });
+          if (!res.ok) { const d = await res.json().catch(() => null); return resolve({ error: { message: (d && d.message) || `Error ${res.status}`, details: JSON.stringify(d) } }); }
           resolve({ error: null });
         }
       })
     })
   }),
-
   auth: {
     getSession: async () => {
       const stored = localStorage.getItem('currentUser');
       if (stored) {
-        try {
-          const u = JSON.parse(stored);
-          return { data: { session: { user: { id: u.id, email: (u.dni || 'u') + '@banquito.local', role: u.rol, user_metadata: u } } }, error: null };
-        } catch (e) {}
+        try { const u = JSON.parse(stored); return { data: { session: { user: { id: u.id, email: (u.dni||'u')+'@banquito.local', role: u.rol, user_metadata: u } } }, error: null }; } catch(e){}
       }
       return { data: { session: null }, error: null };
     },
     signOut: async () => { localStorage.removeItem('currentUser'); return { error: null }; }
   },
-
   storage: {
     from: (bucket) => ({
       upload: async (path, file, opts = {}) => {
-        const formData = new FormData();
-        formData.append('file', file);
+        const formData = new FormData(); formData.append('file', file);
         const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}/${path}`, {
-          method: 'POST',
-          headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'x-upsert': opts.upsert ? 'true' : 'false' },
-          body: formData
+          method: 'POST', headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${SUPABASE_ANON_KEY}`, 'x-upsert': opts.upsert ? 'true' : 'false' }, body: formData
         });
-        if (!res.ok) {
-          const d = await res.json().catch(() => null);
-          return { error: { message: (d && d.message) || `Error ${res.status}` } };
-        }
+        if (!res.ok) { const d = await res.json().catch(() => null); return { error: { message: (d && d.message) || `Error ${res.status}` } }; }
         return { data: { path }, error: null };
       },
-      getPublicUrl: (path) => ({
-        data: { publicUrl: `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}` }
-      })
+      getPublicUrl: (path) => ({ data: { publicUrl: `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}` } })
     })
   }
 };
 
 window.bcClient = bcClient;
 console.log('✅ Supabase conectado (fetch directo)');
+
+// ============================================
+// ⭐ AUTO-INYECCIÓN: agrega mobile.css + mobile-nav.js automáticamente
+// ============================================
+(function autoInjectMobile() {
+  if (window.__MOBILE_INJECTED) return;
+  window.__MOBILE_INJECTED = true;
+
+  // Detectar ruta base (si estamos en admin/ o en raíz)
+  const path = window.location.pathname;
+  const base = path.includes('/admin/') ? '../' : './';
+
+  // Inyectar CSS
+  if (!document.getElementById('mobileCss')) {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.id = 'mobileCss';
+    link.href = base + 'css/mobile.css';
+    document.head.appendChild(link);
+  }
+
+  // Inyectar JS
+  if (!document.getElementById('mobileNavJs')) {
+    const script = document.createElement('script');
+    script.src = base + 'js/mobile-nav.js';
+    script.id = 'mobileNavJs';
+    document.body.appendChild(script);
+  }
+
+  console.log('📱 Mobile inyectado automáticamente');
+})();

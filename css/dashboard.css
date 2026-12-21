@@ -922,3 +922,117 @@ body.dark-mode .data-table tr:hover {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ===== TOPBAR MÓVIL CORREGIDO ===== */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  
+  .topbar-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+  }
+  
+  /* Botón de tema más grande en móvil */
+  .theme-toggle, #themeToggle, #darkModeToggle, #btnDarkMode {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 1.1rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  
+  /* Avatar más compacto */
+  .user-chip, .topbar-chip {
+    padding: 3px 8px 3px 3px !important;
+    gap: 6px !important;
+  }
+  
+  .avatar-circle, #avatarText, .avatar {
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 0.8rem !important;
+  }
+  
+  /* Ocultar texto del perfil en móvil muy pequeño */
+  .user-info {
+    display: none !important;
+  }
+  
+  /* Botón salir oculto en móvil (ya está en sidebar) */
+  .topbar-logout, #btnLogout {
+    display: none !important;
+  }
+}
+
+/* ===== BADGES DEL SIDEBAR ===== */
+.nav-badge, .badge-count {
+  margin-left: auto;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 10px;
+  min-width: 18px;
+  text-align: center;
+  display: inline-block;
+}
+
+.nav-badge:empty, .nav-badge[data-count="0"],
+.badge-count:empty, .badge-count[data-count="0"] {
+  display: none !important;
+}
+
+/* Modal de confirmación bonito */
+.bc-confirm-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(6px);
+  z-index: 10000;
+  display: flex; align-items: center; justify-content: center;
+}
+.bc-confirm-box {
+  background: linear-gradient(160deg, #fff 0%, #f5f3ff 100%);
+  border-radius: 20px; padding: 28px;
+  max-width: 400px; width: 90%;
+  box-shadow: 0 25px 60px rgba(124,58,237,0.35);
+  text-align: center;
+}
+body.dark-mode .bc-confirm-box {
+  background: linear-gradient(160deg, #1e1b4b 0%, #0f172a 100%);
+  color: #e2e8f0;
+}
+.bc-confirm-title {
+  font-size: 1.2rem; font-weight: 800; margin-bottom: 12px;
+  background: linear-gradient(90deg, #7c3aed, #d946ef);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.bc-confirm-msg {
+  font-size: 0.95rem; color: #475569; margin-bottom: 22px;
+}
+body.dark-mode .bc-confirm-msg { color: #cbd5e1; }
+.bc-confirm-actions {
+  display: flex; gap: 10px; justify-content: center;
+}
+.bc-confirm-btn {
+  padding: 11px 24px; border-radius: 12px; border: none;
+  font-weight: 700; cursor: pointer; font-size: 0.9rem;
+  transition: transform 0.15s;
+}
+.bc-confirm-btn:hover { transform: translateY(-2px); }
+.bc-confirm-btn.primary {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: #fff;
+}
+.bc-confirm-btn.secondary {
+  background: #e5e7eb; color: #374151;
+}
+body.dark-mode .bc-confirm-btn.secondary {
+  background: #334155; color: #e2e8f0;
+}

@@ -1,14 +1,18 @@
+// ============================================
+// DASHBOARD ADMIN — COMPLETO Y CORREGIDO
+// ============================================
 let currentUser = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   window.scrollTo(0, 0);
   
-  // ✅ Sesión desde localStorage (NO Supabase Auth)
+  // 1. Cliente Supabase
+  const client = window.bcClient;
+  if (!client) { window.location.href = '../index.html'; return; }
+  
+  // 2. Sesión desde localStorage
   const stored = localStorage.getItem('currentUser');
-  if (!stored) {
-    window.location.href = '../index.html';
-    return;
-  }
+  if (!stored) { window.location.href = '../index.html'; return; }
   
   try {
     currentUser = JSON.parse(stored);
@@ -18,13 +22,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
   
+  // 3. Verificar rol
   if (currentUser.rol !== 'admin') {
     window.location.href = '../socio/dashboard.html';
     return;
   }
   
-  console.log('✅ Dashboard admin cargado para:', currentUser.nombres);
-  
+  // 4. Inicializar UI
   renderUserInfo(currentUser);
   actualizarBienvenida(currentUser);
   inicializarModoOscuro();
@@ -33,6 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   configurarPerfil();
   configurarLogout();
   
+  // 5. Cargar datos
   setTimeout(async () => {
     await cargarMetricas();
     await cargarGraficoFondo();
@@ -41,6 +46,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   }, 300);
 });
 
+// ============================================
+// INFO USUARIO
+// ============================================
 function renderUserInfo(user) {
   const el = document.getElementById('userName');
   if (el) el.textContent = `${user.nombres} ${user.apellidos}`;
@@ -61,6 +69,9 @@ function renderUserInfo(user) {
   }
 }
 
+// ============================================
+// BIENVENIDA
+// ============================================
 function actualizarBienvenida(user) {
   const el = document.getElementById('welcomeName');
   if (el) el.textContent = user.nombres;
@@ -70,7 +81,7 @@ function actualizarBienvenida(user) {
   const fechaEl = document.getElementById('welcomeDate');
   if (fechaEl) fechaEl.textContent = fecha.charAt(0).toUpperCase() + fecha.slice(1);
   const semEl = document.getElementById('welcomeSemana');
-  if (semEl) semEl.textContent = `Sem ${BCUtils.getCurrentWeek('2026-01-05')}`;
+  if (semEl) semEl.textContent = `Sem ${Math.ceil(hoy.getDate()/7)}`;
   const diasHastaLunes = (1 - hoy.getDay() + 7) % 7;
   let texto = '—';
   if (diasHastaLunes === 0) texto = 'Hoy';
@@ -80,23 +91,31 @@ function actualizarBienvenida(user) {
   if (proxEl) proxEl.textContent = texto;
 }
 
+// ============================================
+// DARK MODE
+// ============================================
 function inicializarModoOscuro() {
-  const toggle = document.getElementById('themeToggle');
-  const icon = document.getElementById('themeIcon');
   if (localStorage.getItem('bc_theme') === 'dark') {
     document.body.classList.add('dark-mode');
-    if (icon) icon.textContent = '🌙';
   }
+  const icon = document.getElementById('themeIcon');
+  const dark = document.body.classList.contains('dark-mode');
+  if (icon) icon.textContent = dark ? '☀️' : '🌙';
+  
+  const toggle = document.getElementById('themeToggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
       document.body.classList.toggle('dark-mode');
       const isDark = document.body.classList.contains('dark-mode');
-      if (icon) icon.textContent = isDark ? '🌙' : '☀️';
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
       localStorage.setItem('bc_theme', isDark ? 'dark' : 'light');
     });
   }
 }
 
+// ============================================
+// MENÚ MÓVIL
+// ============================================
 function configurarMenuMovil() {
   const toggle = document.getElementById('menuToggle');
   const sidebar = document.getElementById('dashSidebar');
@@ -113,6 +132,9 @@ function configurarMenuMovil() {
   }
 }
 
+// ============================================
+// BOTTOM NAV
+// ============================================
 function configurarBottomNav() {
   const moreBtn = document.getElementById('bottomMoreBtn');
   const sheet = document.getElementById('bottomSheet');
@@ -131,6 +153,9 @@ function configurarBottomNav() {
   }
 }
 
+// ============================================
+// LOGOUT
+// ============================================
 function configurarLogout() {
   const btn = document.getElementById('btnLogout');
   if (!btn) return;
@@ -155,6 +180,9 @@ function configurarLogout() {
   });
 }
 
+// ============================================
+// PERFIL
+// ============================================
 function configurarPerfil() {
   const modal = document.getElementById('profileModal');
   const btn = document.getElementById('userProfileBtn');
@@ -250,7 +278,6 @@ async function guardarDatosPerfil() {
 
 async function cambiarPassword() {
   const btn = document.getElementById('changePasswordBtn');
-  const actual = document.getElementById('currentPassword').value;
   const nueva = document.getElementById('newPassword').value;
   const confirmar = document.getElementById('confirmPassword').value;
   if (nueva.length < 8) {
@@ -307,50 +334,63 @@ async function subirFotoPerfil(e) {
   }
 }
 
+// ============================================
+// MÉTRICAS
+// ============================================
 async function cargarMetricas() {
   const client = window.bcClient;
   if (!client) return;
   try {
-    const { data: ciclo } = await client.from('ciclos').select('*').eq('estado', 'activo').single();
-    if (ciclo) { const el = document.getElementById('welcomeCiclo'); if (el) el.textContent = ciclo.nombre; }
+    // Socios
+    const { data: socios } = await client.from('usuarios').select('id').eq('rol', 'socio');
+    const totalSocios = (socios || []).length;
+    
+    // Ahorros
     const { data: ahorros } = await client.from('ahorros').select('monto');
-    const totalAhorros = (ahorros || []).reduce((s, a) => s + parseFloat(a.monto), 0);
-    const { data: prestamos } = await client.from('prestamos').select('saldo_pendiente').in('estado', ['activo', 'moratorio']);
-    const totalPrestado = (prestamos || []).reduce((s, p) => s + parseFloat(p.saldo_pendiente), 0);
-    const { data: multas } = await client.from('multas').select('monto').eq('estado', 'pendiente');
-    const totalMultas = (multas || []).reduce((s, m) => s + parseFloat(m.monto), 0);
-    const { data: multasPag } = await client.from('multas').select('monto').eq('estado', 'pagada');
-    const totalMultasPagadas = (multasPag || []).reduce((s, m) => s + parseFloat(m.monto), 0);
+    const totalAhorros = (ahorros || []).reduce((s, a) => s + parseFloat(a.monto || 0), 0);
+    
+    // Préstamos
+    const { data: prestamos } = await client.from('prestamos').select('saldo_pendiente, estado');
+    const totalPrestado = (prestamos || []).filter(p => p.estado !== 'pagado').reduce((s, p) => s + parseFloat(p.saldo_pendiente || 0), 0);
+    const prestamosActivos = (prestamos || []).filter(p => p.estado === 'activo').length;
+    
+    // Multas
+    const { data: multas } = await client.from('multas').select('monto, estado');
+    const totalMultas = (multas || []).filter(m => m.estado === 'pendiente').reduce((s, m) => s + parseFloat(m.monto || 0), 0);
+    const multasPendientes = (multas || []).filter(m => m.estado === 'pendiente').length;
+    const totalMultasPagadas = (multas || []).filter(m => m.estado === 'pagada').reduce((s, m) => s + parseFloat(m.monto || 0), 0);
+    
+    // Morosos
     const { data: morosos } = await client.from('prestamos').select('usuario_id').eq('estado', 'moratorio');
     const countMorosos = new Set((morosos || []).map(p => p.usuario_id)).size;
+    
+    // Fondo
     const fondoCaja = totalAhorros + totalMultasPagadas - totalPrestado;
-    animarContador('metricCaja', fondoCaja, true);
-    animarContador('metricPrestado', totalPrestado, true);
-    animarContador('metricMultas', totalMultas, true);
-    animarContador('metricMorosos', countMorosos, false);
-    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    setText('metricPrestadosCount', (prestamos || []).length);
-    setText('metricMultasCount', (multas || []).length);
-    setText('badgePrestamos', (prestamos || []).length);
-    setText('badgeMultas', (multas || []).length);
-  } catch (err) { console.warn('Métricas:', err.message); }
-}
-
-function animarContador(id, target, isCurrency) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const duration = 1200;
-  const start = performance.now();
-  function update(now) {
-    const progress = Math.min((now - start) / duration, 1);
-    const eased = 1 - Math.pow(1 - progress, 3);
-    const current = target * eased;
-    el.textContent = isCurrency ? BCUtils.formatCurrency(current) : Math.round(current);
-    if (progress < 1) requestAnimationFrame(update);
+    
+    // Actualizar UI
+    setText('metricSocios', totalSocios);
+    setText('metricPrestamos', prestamosActivos);
+    setText('metricMultas', totalMultas);
+    setText('metricFondo', `S/ ${fondoCaja.toFixed(2)}`);
+    setText('metricMorosos', countMorosos);
+    
+    // Badges del sidebar
+    setText('badgePrestamos', prestamosActivos);
+    setText('badgeMultas', multasPendientes);
+    setText('badgeSocios', totalSocios);
+  } catch (err) { 
+    console.warn('Métricas:', err.message); 
   }
-  requestAnimationFrame(update);
 }
 
+function setText(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = val;
+}
+
+// ============================================
+// GRÁFICO FONDO
+// ============================================
 async function cargarGraficoFondo() {
   const client = window.bcClient;
   const ctx = document.getElementById('chartFondo');
@@ -358,7 +398,7 @@ async function cargarGraficoFondo() {
   try {
     const { data: ahorros } = await client.from('ahorros').select('monto, semana_numero').order('semana_numero');
     const semanas = {};
-    (ahorros || []).forEach(a => { const s = a.semana_numero || 1; semanas[s] = (semanas[s] || 0) + parseFloat(a.monto); });
+    (ahorros || []).forEach(a => { const s = a.semana_numero || 1; semanas[s] = (semanas[s] || 0) + parseFloat(a.monto || 0); });
     const labels = Object.keys(semanas).sort((a,b)=>a-b).map(s=>`Sem ${s}`);
     const values = Object.keys(semanas).sort((a,b)=>a-b).map(s=>semanas[s]);
     if (labels.length === 0) { labels.push('Sem 1','Sem 2','Sem 3','Sem 4'); values.push(0,0,0,0); }
@@ -373,6 +413,9 @@ async function cargarGraficoFondo() {
   } catch (err) { console.warn('Gráfico:', err.message); }
 }
 
+// ============================================
+// PRÉSTAMOS POR VENCER
+// ============================================
 async function cargarPrestamosVencimiento() {
   const client = window.bcClient;
   const tbody = document.getElementById('tablaPrestamosVencimiento');
@@ -380,24 +423,38 @@ async function cargarPrestamosVencimiento() {
   try {
     const hoy = new Date();
     const en7dias = new Date(hoy.getTime() + 7 * 86400000);
-    const { data: prestamos } = await client.from('prestamos').select('id, monto_total, tasa_interes, fecha_vencimiento, usuarios(nombres, apellidos, dni)').eq('estado', 'activo').lte('fecha_vencimiento', en7dias.toISOString().split('T')[0]);
-    if (!prestamos || prestamos.length === 0) { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted)">Sin préstamos por vencer</td></tr>'; return; }
+    const { data: prestamos } = await client.from('prestamos').select('*').eq('estado', 'activo').lte('fecha_vencimiento', en7dias.toISOString().split('T')[0]);
+    if (!prestamos || prestamos.length === 0) { 
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted)">Sin préstamos por vencer</td></tr>'; 
+      return; 
+    }
+    const { data: usuarios } = await client.from('usuarios').select('id, nombres, apellidos, dni');
+    const mapUsuarios = {};
+    (usuarios || []).forEach(u => mapUsuarios[u.id] = u);
+    
     tbody.innerHTML = prestamos.map(p => {
+      const u = mapUsuarios[p.usuario_id] || {};
       const dias = Math.ceil((new Date(p.fecha_vencimiento) - hoy) / 86400000);
       const cls = dias <= 2 ? 'status-moratorio' : 'status-pendiente';
       const txt = dias <= 0 ? 'VENCIDO' : `${dias} días`;
-      return `<tr><td><strong>${p.usuarios?.nombres || 'N/A'}</strong><div style="font-size:0.7rem;color:var(--text-muted)">DNI: ${p.usuarios?.dni || '—'}</div></td><td><strong>${BCUtils.formatCurrency(p.monto_total)}</strong></td><td>${p.tasa_interes}%</td><td>${BCUtils.formatDate(p.fecha_vencimiento)}</td><td><span class="status-badge ${cls}">${txt}</span></td></tr>`;
+      return `<tr><td><strong>${u.nombres || 'N/A'} ${u.apellidos || ''}</strong><div style="font-size:0.7rem;color:var(--text-muted)">DNI: ${u.dni || '—'}</div></td><td><strong>S/ ${parseFloat(p.monto_total || 0).toFixed(2)}</strong></td><td>${p.tasa_interes || 0}%</td><td>${p.fecha_vencimiento ? new Date(p.fecha_vencimiento).toLocaleDateString('es-PE') : '—'}</td><td><span class="status-badge ${cls}">${txt}</span></td></tr>`;
     }).join('');
   } catch (err) { console.warn('Préstamos:', err.message); }
 }
 
+// ============================================
+// SOCIOS RECIENTES
+// ============================================
 async function cargarSociosRecientes() {
   const client = window.bcClient;
   const tbody = document.getElementById('tablaSociosRecientes');
   if (!tbody) return;
   try {
-    const { data: socios } = await client.from('usuarios').select('dni, nombres, apellidos, rol, estado').order('created_at', { ascending: false }).limit(5);
-    if (!socios || socios.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">Sin socios</td></tr>'; return; }
-    tbody.innerHTML = socios.map(s => `<tr><td><strong>${s.dni}</strong></td><td>${s.nombres} ${s.apellidos}</td><td><span class="status-badge ${s.rol === 'admin' ? 'status-pagado' : 'status-activo'}">${s.rol}</span></td><td><span class="status-badge status-${s.estado}">${s.estado}</span></td></tr>`).join('');
+    const { data: socios } = await client.from('usuarios').select('dni, nombres, apellidos, rol, estado').eq('rol', 'socio').order('created_at', { ascending: false }).limit(5);
+    if (!socios || socios.length === 0) { 
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">Sin socios</td></tr>'; 
+      return; 
+    }
+    tbody.innerHTML = socios.map(s => `<tr><td><strong>${s.dni}</strong></td><td>${s.nombres} ${s.apellidos}</td><td><span class="status-badge ${s.estado === 'activo' ? 'status-activo' : 'status-moratorio'}">${s.estado}</span></td><td>S/ 0.00</td></tr>`).join('');
   } catch (err) { console.warn('Socios:', err.message); }
 }
