@@ -5,15 +5,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const client = window.bcClient;
     if (!client) { window.location.href = '../index.html'; return; }
 
-    const { data: { session } } = await client.auth.getSession();
-    if (!session) { window.location.href = '../index.html'; return; }
+    const stored = localStorage.getItem('currentUser');
+    if (!stored) { window.location.href = '../index.html'; return; }
+    const user = JSON.parse(stored);
 
-    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', session.user.id).single();
+    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', user.id).single();
     if (error || !userData || userData.rol !== 'admin') {
         window.modalGlobal.error('Acceso Denegado', 'Solo administradores pueden acceder a este panel.');
         window.location.href = '../index.html';
         return;
     }
+
     currentUser = userData;
     renderUserInfo(userData);
     actualizarBienvenida(userData);
@@ -92,7 +94,7 @@ function configurarLogout() {
             '¿Estás seguro de que deseas cerrar sesión?',
             async () => {
                 try { 
-                    await window.bcClient.auth.signOut(); 
+                    localStorage.removeItem('currentUser');
                     window.location.href = '../index.html'; 
                 } catch (err) { 
                     window.modalGlobal.error('Error', 'No se pudo cerrar sesión: ' + err.message); 
@@ -176,10 +178,8 @@ async function cambiarPassword() {
     
     btn.disabled = true; btn.textContent = 'Cambiando...';
     try {
-        const email = `${currentUser.dni}@banco.comunal.local`;
-        const { error: verifyError } = await window.bcClient.auth.signInWithPassword({ email, password: actual });
-        if (verifyError) throw new Error('La contraseña actual es incorrecta');
-        const { error } = await window.bcClient.auth.updateUser({ password: nueva });
+        // Actualizar contraseña en la tabla usuarios directamente
+        const { error } = await window.bcClient.from('usuarios').update({ contrasena: nueva }).eq('id', currentUser.id);
         if (error) throw error;
         window.modalGlobal.success('Contraseña Cambiada', 'Tu contraseña se ha actualizado exitosamente.');
         document.getElementById('currentPassword').value = '';

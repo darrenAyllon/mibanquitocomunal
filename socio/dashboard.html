@@ -3,237 +3,367 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi Perfil - Banquito Comunal</title>
-    <!-- Tus estilos base -->
-    <link rel="stylesheet" href="../css/styles.css">
+    <title>Mi Panel Socio | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../css/dashboard.css">
-    <!-- Librería para generar QR -->
-    <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
-    <style>
-        /* ESTILOS ESPECÍFICOS PARA TARJETA DIGITAL Y PERFIL */
-        .profile-container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        
-        /* Tarjeta Digital Estilo Carnet */
-        .digital-card {
-            background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 100%);
-            border-radius: 20px;
-            padding: 24px;
-            color: white;
-            box-shadow: 0 10px 25px rgba(76, 29, 149, 0.3);
-            position: relative;
-            overflow: hidden;
-            margin-bottom: 30px;
-        }
-        .digital-card::before {
-            content: ''; position: absolute; top: -50%; right: -50%;
-            width: 200px; height: 200px; background: rgba(255,255,255,0.1);
-            border-radius: 50%;
-        }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-        .bank-logo { font-size: 0.9rem; font-weight: 700; opacity: 0.9; letter-spacing: 1px; }
-        .chip-icon { width: 40px; height: 30px; background: linear-gradient(135deg, #fbbf24, #d97706); border-radius: 6px; }
-        
-        .card-body { display: flex; gap: 20px; align-items: center; }
-        .qr-box { 
-            background: white; padding: 8px; border-radius: 12px; 
-            width: 100px; height: 100px; display: flex; align-items: center; justify-content: center;
-        }
-        .qr-box canvas { width: 100% !important; height: 100% !important; }
-        
-        .card-info h2 { margin: 0 0 5px 0; font-size: 1.4rem; }
-        .card-info p { margin: 0; opacity: 0.8; font-size: 0.9rem; }
-        .card-id { margin-top: 15px; font-family: monospace; font-size: 1.1rem; letter-spacing: 2px; opacity: 0.9; }
-
-        /* Formulario de Edición */
-        .edit-section { background: var(--card-bg); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
-        .photo-upload { text-align: center; margin-bottom: 20px; }
-        .photo-circle { 
-            width: 100px; height: 100px; border-radius: 50%; background: var(--bg-page);
-            margin: 0 auto 10px; overflow: hidden; border: 3px solid var(--primary);
-            display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--text-muted);
-        }
-        .photo-circle img { width: 100%; height: 100%; object-fit: cover; }
-        .btn-upload { 
-            background: var(--bg-page); border: 1px dashed var(--border); color: var(--text-main);
-            padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
-        }
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        .full-width { grid-column: span 2; }
-        
-        @media (max-width: 480px) {
-            .form-grid { grid-template-columns: 1fr; }
-            .full-width { grid-column: span 1; }
-            .card-body { flex-direction: column; text-align: center; }
-        }
-    </style>
+    <link rel="stylesheet" href="../css/ahorros.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
-<body>
-    <!-- Sidebar / Nav Móvil aquí... -->
-
-    <main class="profile-container">
-        <!-- 1. TARJETA DIGITAL CON QR -->
-        <div class="digital-card" id="digitalCard">
-            <div class="card-header">
-                <span class="bank-logo">🏦 BANQUITO COMUNAL</span>
-                <div class="chip-icon"></div>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left"><div class="dash-logo"><span class="dash-logo-icon">👤</span><span>Mi Panel Socio</span></div></div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="btnOpenProfile" style="cursor:pointer;">
+                <div class="user-avatar" id="headerAvatar"><span>S</span><img id="headerAvatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="socioName">Cargando...</span><span class="user-role">SOCIO ACTIVO</span></div>
             </div>
-            <div class="card-body">
-                <div class="qr-box">
-                    <canvas id="qrCanvas"></canvas>
-                </div>
-                <div class="card-info">
-                    <h2 id="cardName">Cargando...</h2>
-                    <p>SOCIO ACTIVO</p>
-                    <div class="card-id" id="cardDni">--- --- ---</div>
-                </div>
+            <button class="btn-logout" id="btnLogoutDirect">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <main class="dash-main" style="margin-left: 0;">
+        <div class="welcome-banner">
+            <div class="welcome-content">
+                <h1 class="welcome-title">¡Hola, <span id="welcomeName">Socio</span>! 👋</h1>
+                <p class="welcome-subtitle">Tu estado de cuenta personal · <span id="welcomeFecha">—</span></p>
+            </div>
+            <div class="welcome-stats">
+                <div class="welcome-stat"><span class="welcome-stat-value" id="socioDniDisplay">—</span><span class="welcome-stat-label">Tu DNI</span></div>
+                <div class="welcome-divider"></div>
+                <div class="welcome-stat"><span class="welcome-stat-value" id="socioSemana">Sem 1</span><span class="welcome-stat-label">Semana actual</span></div>
+                <div class="welcome-divider"></div>
+                <div class="welcome-stat"><span class="welcome-stat-value" style="color:var(--success);">Activo</span><span class="welcome-stat-label">Estado</span></div>
             </div>
         </div>
 
-        <!-- 2. FORMULARIO DE EDICIÓN -->
-        <div class="edit-section">
-            <h3 style="margin-top:0; color:var(--text-main)">✏️ Editar Datos Personales</h3>
-            
-            <div class="photo-upload">
-                <div class="photo-circle" id="previewCircle">
-                    <img id="previewImg" src="" alt="" style="display:none;">
-                    <span id="previewInitial">?</span>
+        <!-- MÉTRICAS REALES DEL SOCIO -->
+        <section class="metrics-section">
+            <h2 class="section-title">📊 Mi Resumen Financiero</h2>
+            <div class="metrics-grid">
+                <div class="metric-card success">
+                    <div class="metric-header"><div><span class="metric-label">Total Ahorrado</span><p class="metric-description">Acumulado del ciclo</p></div><div class="metric-icon">💰</div></div>
+                    <div class="metric-value" id="metricAhorros">S/ 0.00</div>
+                    <div class="metric-footer"><span class="metric-change up" id="footerAhorros">0 aportes</span></div>
                 </div>
-                <input type="file" id="photoInput" accept="image/*" style="display:none;">
-                <button class="btn-upload" onclick="document.getElementById('photoInput').click()">📷 Cambiar Foto</button>
+                <div class="metric-card primary">
+                    <div class="metric-header"><div><span class="metric-label">Deuda Actual</span><p class="metric-description">Saldo pendiente</p></div><div class="metric-icon">🏦</div></div>
+                    <div class="metric-value" id="metricDeuda">S/ 0.00</div>
+                    <div class="metric-footer"><span class="metric-change" id="footerDeuda">Sin préstamos activos</span></div>
+                </div>
+                <div class="metric-card warning">
+                    <div class="metric-header"><div><span class="metric-label">Multas Pendientes</span><p class="metric-description">Por pagar</p></div><div class="metric-icon">⚠️</div></div>
+                    <div class="metric-value" id="metricMultas">S/ 0.00</div>
+                    <div class="metric-footer"><span class="metric-change" id="footerMultas">Todo al día</span></div>
+                </div>
+                <div class="metric-card danger">
+                    <div class="metric-header"><div><span class="metric-label">Capacidad de Préstamo</span><p class="metric-description">Ahorro × 3 (regla del manual)</p></div><div class="metric-icon">🎯</div></div>
+                    <div class="metric-value" id="metricCapacidad">S/ 0.00</div>
+                    <div class="metric-footer"><span class="metric-change">Monto máximo solicitable</span></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MIS MOVIMIENTOS -->
+        <section class="tables-section">
+            <div class="content-card">
+                <div class="content-card-header">
+                    <h3 class="content-card-title">📒 Mis Movimientos de Ahorro</h3>
+                    <span class="btn-small" id="contadorMovimientos">0 registros</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Fecha</th><th>Hora</th><th>Semana</th><th>Monto</th><th>Método</th><th>Registrado por</th><th>Estado</th></tr></thead>
+                        <tbody id="tbodyMovimientos">
+                            <tr><td colspan="7" class="empty-state">Cargando tus movimientos...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <form id="profileForm" class="form-grid">
-                <div class="form-group">
-                    <label>Nombres</label>
-                    <input type="text" id="editNombres" required>
+            <!-- MULTAS PENDIENTES -->
+            <div class="content-card" style="margin-top:20px;" id="cardMultas" >
+                <div class="content-card-header"><h3 class="content-card-title">⚠️ Mis Multas Pendientes</h3></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th>Estado</th></tr></thead>
+                        <tbody id="tbodyMultas"><tr><td colspan="4" class="empty-state">✅ No tienes multas pendientes</td></tr></tbody>
+                    </table>
                 </div>
-                <div class="form-group">
-                    <label>Apellidos</label>
-                    <input type="text" id="editApellidos" required>
-                </div>
-                <div class="form-group">
-                    <label>Celular</label>
-                    <input type="tel" id="editCelular">
-                </div>
-                <div class="form-group full-width">
-                    <label>Dirección</label>
-                    <input type="text" id="editDireccion">
-                </div>
-                
-                <div class="full-width" style="margin-top:10px;">
-                    <button type="submit" class="btn-primary-full" id="saveBtn">💾 Guardar Cambios</button>
-                </div>
-            </form>
-        </div>
+            </div>
+        </section>
     </main>
 
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item active"><span class="bottom-icon">🏠</span><span>Inicio</span></a>
+        <a href="#" class="bottom-item"><span class="bottom-icon">💰</span><span>Ahorros</span></a>
+        <a href="#" class="bottom-item"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
+        <button class="bottom-item" id="btnOpenProfileMobile"><span class="bottom-icon">👤</span><span>Perfil</span></button>
+    </nav>
+
+    <!-- MODAL PERFIL -->
+    <div class="modal-backdrop" id="modalProfile">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2>👤 Mi Perfil</h2><button class="modal-close" id="closeProfileModal">✕</button></div>
+            <div class="modal-tabs">
+                <button class="tab-btn active" data-tab="datos">Editar Datos</button>
+                <button class="tab-btn" data-tab="qr">Mi Tarjeta Digital</button>
+            </div>
+            <div class="modal-body">
+                <div class="tab-content active" id="tab-datos">
+                    <div style="display:flex; gap:24px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:200px; text-align:center;">
+                            <div class="photo-circle" id="profilePhotoCircle" title="Clic para cambiar foto">
+                                <span id="profileInitial">S</span><img id="profilePhotoImg" src="" style="display:none;">
+                                <input type="file" id="photoInput" accept="image/*" style="display:none;">
+                            </div>
+                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">Clic en la foto para cambiarla</p>
+                        </div>
+                        <div style="flex:2; min-width:250px;">
+                            <form id="formEditProfile">
+                                <div class="form-group"><label>Nombres</label><input type="text" id="editNombres" required></div>
+                                <div class="form-group"><label>Apellidos</label><input type="text" id="editApellidos" required></div>
+                                <div class="form-group"><label>Celular</label><input type="tel" id="editCelular" maxlength="9"></div>
+                                <div class="form-group"><label>Dirección</label><input type="text" id="editDireccion"></div>
+                                <button type="submit" class="btn-primary-full" id="btnSaveProfile">Guardar Cambios</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab-content" id="tab-qr">
+                    <div style="padding: 20px 0;">
+                        <div class="digital-card-premium">
+                            <div class="card-bank-name"><span>🏦</span> BANQUITO COMUNAL</div>
+                            <div class="card-photo-container"><div class="card-photo"><span id="cardPhotoInitial">S</span><img id="cardPhotoImg" src="" style="display:none; width:100%; height:100%; border-radius:50%; object-fit:cover;"></div></div>
+                            <h2 class="card-member-name" id="cardFullName">Nombre Apellido</h2>
+                            <p class="card-member-dni" id="cardDni">DNI: 00000000</p>
+                            <div class="card-divider"></div>
+                            <div class="card-qr-wrapper"><div id="qrcode"></div></div>
+                            <p class="card-qr-hint">Muestra este código al tesorero para registrar<br>tu asistencia automáticamente.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="../js/supabase-client.js"></script>
+    <script src="../js/session-patch.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
     <script>
-        let currentUser = null;
+        let currentUserData = null;
 
         document.addEventListener('DOMContentLoaded', async () => {
-            // Verificar sesión
-            const { data: { session } } = await window.bcClient.auth.getSession();
+            const client = window.bcClient;
+            if (!client) { window.location.href = '../index.html'; return; }
+            const { data: { session } } = await client.auth.getSession();
             if (!session) { window.location.href = '../index.html'; return; }
+            const { data: userData } = await client.from('usuarios').select('*').eq('id', session.user.id).single();
+            if (!userData) { window.location.href = '../index.html'; return; }
+            currentUserData = userData;
 
-            // Cargar datos del usuario
-            const { data: user } = await window.bcClient
-                .from('usuarios')
-                .select('*')
-                .eq('id', session.user.id)
-                .single();
-            
-            if (!user) return;
-            currentUser = user;
-
-            // Rellenar formulario
-            document.getElementById('editNombres').value = user.nombres || '';
-            document.getElementById('editApellidos').value = user.apellidos || '';
-            document.getElementById('editCelular').value = user.celular || '';
-            document.getElementById('editDireccion').value = user.direccion || '';
-
-            // Actualizar UI
-            updateUI(user);
+            updateUI(userData);
+            updateCardVisuals(userData);
+            setupDarkMode();
+            setupModalsAndEvents();
+            await cargarPanelSocio();
         });
 
-        function updateUI(user) {
-            const fullName = `${user.nombres} ${user.apellidos}`;
-            const initial = user.nombres ? user.nombres.charAt(0).toUpperCase() : '?';
+        // ============================================
+        // CARGA REAL DE DATOS DEL SOCIO (filtro por usuario logueado)
+        // ============================================
+        async function cargarPanelSocio() {
+            const client = window.bcClient;
+            const uid = currentUserData.id;
 
-            // Tarjeta Digital
-            document.getElementById('cardName').textContent = fullName;
-            document.getElementById('cardDni').textContent = user.dni || 'SIN DNI';
-            
-            // Generar QR con el ID del usuario (para escaneo de asistencia)
-            const qrData = `SOCIO:${user.id}|DNI:${user.dni||''}`;
-            QRCode.toCanvas(document.getElementById('qrCanvas'), qrData, { 
-                width: 200, margin: 1, color: { dark: '#000000', light: '#ffffff' } 
-            });
+            document.getElementById('welcomeFecha').textContent =
+                new Date().toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
 
-            // Foto de perfil
-            const img = document.getElementById('previewImg');
-            const initSpan = document.getElementById('previewInitial');
-            if (user.foto_url) {
-                img.src = user.foto_url;
-                img.style.display = 'block';
-                initSpan.style.display = 'none';
+            // ----- 1) AHORROS DEL SOCIO -----
+            let ahorros = [];
+            try {
+                const { data } = await client.from('ahorros').select('*')
+                    .eq('usuario_id', uid).order('fecha_pago', { ascending: false });
+                ahorros = data || [];
+            } catch (e) { console.warn('Ahorros:', e.message); }
+
+            // ----- 2) PRÉSTAMOS ACTIVOS -----
+            let prestamos = [];
+            try {
+                const { data } = await client.from('prestamos').select('*')
+                    .eq('usuario_id', uid).in('estado', ['activo','moratorio']);
+                prestamos = data || [];
+            } catch (e) { console.warn('Préstamos:', e.message); }
+
+            // ----- 3) MULTAS PENDIENTES -----
+            let multas = [];
+            try {
+                const { data } = await client.from('multas').select('*')
+                    .eq('usuario_id', uid).eq('estado', 'pendiente');
+                multas = data || [];
+            } catch (e) { console.warn('Multas:', e.message); }
+
+            // ----- MÉTRICAS -----
+            const totalAhorrado = ahorros.reduce((s,a)=>s+parseFloat(a.monto||0),0);
+            const deuda = prestamos.reduce((s,p)=>s+parseFloat(p.saldo_pendiente||0),0);
+            const multasPend = multas.reduce((s,m)=>s+parseFloat(m.monto||0),0);
+
+            document.getElementById('metricAhorros').textContent = BCUtils.formatCurrency(totalAhorrado);
+            document.getElementById('footerAhorros').textContent = `${ahorros.length} aporte(s) registrado(s)`;
+            document.getElementById('metricDeuda').textContent = BCUtils.formatCurrency(deuda);
+            document.getElementById('footerDeuda').textContent = prestamos.length ? `${prestamos.length} préstamo(s) activo(s)` : 'Sin préstamos activos';
+            document.getElementById('metricMultas').textContent = BCUtils.formatCurrency(multasPend);
+            document.getElementById('footerMultas').textContent = multas.length ? `${multas.length} multa(s) por pagar` : 'Todo al día';
+            document.getElementById('metricCapacidad').textContent = BCUtils.formatCurrency(totalAhorrado * 3);
+
+            // Semana actual del ciclo
+            try {
+                const { data: ciclo } = await client.from('ciclos').select('fecha_inicio').eq('estado','activo').single();
+                if (ciclo) document.getElementById('socioSemana').textContent = 'Sem ' + BCUtils.getCurrentWeek(ciclo.fecha_inicio);
+            } catch (e) {}
+
+            // ----- NOMBRES DE QUIEN REGISTRÓ -----
+            const adminIds = [...new Set(ahorros.map(a=>a.registrado_por).filter(Boolean))];
+            const adminNames = {};
+            if (adminIds.length) {
+                try {
+                    const { data } = await client.from('usuarios').select('id, nombres, apellidos').in('id', adminIds);
+                    (data||[]).forEach(u => adminNames[u.id] = `${u.nombres} ${u.apellidos}`);
+                } catch (e) {}
+            }
+
+            // ----- TABLA DE MOVIMIENTOS -----
+            const tbody = document.getElementById('tbodyMovimientos');
+            document.getElementById('contadorMovimientos').textContent = `${ahorros.length} registros`;
+            if (!ahorros.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Aún no tienes ahorros registrados.<br>Tus aportes semanales aparecerán aquí.</td></tr>';
             } else {
-                img.style.display = 'none';
-                initSpan.style.display = 'block';
-                initSpan.textContent = initial;
+                tbody.innerHTML = ahorros.map(a => {
+                    const dt = new Date(a.fecha_pago);
+                    const fecha = dt.toLocaleDateString('es-PE', { day:'2-digit', month:'short', year:'numeric' });
+                    const hora = a.hora_registro || dt.toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' });
+                    const ml = (a.metodo_pago||'efectivo').toLowerCase();
+                    const icons = {'efectivo':'💵','yape':'📱','plin':'📱','transferencia':'🏦'};
+                    return `<tr>
+                        <td>📅 ${fecha}</td>
+                        <td>🕐 ${hora}</td>
+                        <td>Sem ${a.semana_numero}</td>
+                        <td><strong>S/ ${parseFloat(a.monto).toFixed(2)}</strong></td>
+                        <td>${icons[ml]||'💰'} ${ml.charAt(0).toUpperCase()+ml.slice(1)}</td>
+                        <td style="font-size:0.8rem;">👤 ${adminNames[a.registrado_por] || 'Directiva'}</td>
+                        <td><span class="status-badge ${a.es_tardanza?'status-tardanza':'status-pagado-hoy'}">${a.es_tardanza?'⏰ Tardanza':'✅ Puntual'}</span></td>
+                    </tr>`;
+                }).join('');
+            }
+
+            // ----- TABLA DE MULTAS -----
+            const tbodyM = document.getElementById('tbodyMultas');
+            if (multas.length) {
+                tbodyM.innerHTML = multas.map(m => `<tr>
+                    <td>${BCUtils.formatDate(m.fecha_multa)}</td>
+                    <td>${m.tipo_multa}</td>
+                    <td><strong>S/ ${parseFloat(m.monto).toFixed(2)}</strong></td>
+                    <td><span class="status-badge status-pendiente">Pendiente</span></td>
+                </tr>`).join('');
             }
         }
 
-        // Subir Foto
-        document.getElementById('photoInput').addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
+        // ============================================
+        // UI BASE
+        // ============================================
+        function updateUI(user) {
+            document.getElementById('socioName').textContent = `${user.nombres} ${user.apellidos}`;
+            document.getElementById('welcomeName').textContent = user.nombres.split(' ')[0];
+            document.getElementById('socioDniDisplay').textContent = user.dni;
+            const hSpan = document.querySelector('#headerAvatar span');
+            const hImg = document.getElementById('headerAvatarImg');
+            if (user.foto_url) { hImg.src = user.foto_url; hImg.style.display='block'; hSpan.style.display='none'; }
+            else { hSpan.textContent = user.nombres.charAt(0).toUpperCase(); hImg.style.display='none'; hSpan.style.display='block'; }
+            document.getElementById('editNombres').value = user.nombres;
+            document.getElementById('editApellidos').value = user.apellidos;
+            document.getElementById('editCelular').value = user.celular || '';
+            document.getElementById('editDireccion').value = user.direccion || '';
+            const mSpan = document.getElementById('profileInitial');
+            const mImg = document.getElementById('profilePhotoImg');
+            if (user.foto_url) { mImg.src = user.foto_url; mImg.style.display='block'; mSpan.style.display='none'; }
+            else { mSpan.textContent = user.nombres.charAt(0).toUpperCase(); mImg.style.display='none'; mSpan.style.display='flex'; }
+        }
 
-            const btn = document.querySelector('.btn-upload');
-            btn.textContent = '⏳ Subiendo...';
-            btn.disabled = true;
+        function updateCardVisuals(user) {
+            document.getElementById('cardFullName').textContent = `${user.nombres} ${user.apellidos}`;
+            document.getElementById('cardDni').textContent = `DNI: ${user.dni}`;
+            const cSpan = document.getElementById('cardPhotoInitial');
+            const cImg = document.getElementById('cardPhotoImg');
+            if (user.foto_url) { cImg.src = user.foto_url; cImg.style.display='block'; cSpan.style.display='none'; }
+            else { cSpan.textContent = user.nombres.charAt(0).toUpperCase(); cImg.style.display='none'; cSpan.style.display='flex'; }
+            const container = document.getElementById("qrcode");
+            container.innerHTML = "";
+            new QRCode(container, {
+                text: JSON.stringify({ dni: user.dni, nombre: `${user.nombres} ${user.apellidos}`, tipo: "asistencia_socio", ts: Date.now() }),
+                width: 200, height: 200, colorDark: "#2e1065", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H
+            });
+        }
 
+        function setupDarkMode() {
+            const t = document.getElementById('themeToggle'), ic = document.getElementById('themeIcon');
+            if (localStorage.getItem('bc_theme') === 'dark') { document.body.classList.add('dark-mode'); ic.textContent='🌙'; }
+            t.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                const d = document.body.classList.contains('dark-mode');
+                ic.textContent = d ? '🌙' : '☀️'; localStorage.setItem('bc_theme', d?'dark':'light');
+            });
+        }
+
+        function setupModalsAndEvents() {
+            const modalProfile = document.getElementById('modalProfile');
+            const open = () => modalProfile.classList.add('active');
+            document.getElementById('btnOpenProfile').addEventListener('click', open);
+            document.getElementById('btnOpenProfileMobile').addEventListener('click', open);
+            document.getElementById('closeProfileModal').addEventListener('click', () => modalProfile.classList.remove('active'));
+            modalProfile.addEventListener('click', e => { if (e.target === modalProfile) modalProfile.classList.remove('active'); });
+
+            document.querySelectorAll('#modalProfile .tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('#modalProfile .tab-btn').forEach(b=>b.classList.remove('active'));
+                    document.querySelectorAll('#modalProfile .tab-content').forEach(c=>c.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+                });
+            });
+
+            document.getElementById('profilePhotoCircle').addEventListener('click', () => document.getElementById('photoInput').click());
+            document.getElementById('photoInput').addEventListener('change', handlePhotoUpload);
+            document.getElementById('formEditProfile').addEventListener('submit', handleSaveProfile);
+            document.getElementById('btnLogoutDirect').addEventListener('click', () => {
+                window.modalGlobal.confirm('Cerrar Sesión','¿Cerrar sesión?', async () => {
+                    try { await window.bcClient.auth.signOut(); window.location.href = '../index.html'; }
+                    catch (e) { window.modalGlobal.error('Error', e.message); }
+                },'Cerrar Sesión','Cancelar');
+            });
+        }
+
+        async function handlePhotoUpload(e) {
+            const file = e.target.files[0]; if (!file || !currentUserData) return;
+            if (file.size > 2*1024*1024) { window.modalGlobal.error('Archivo Muy Grande','Máximo 2MB.'); return; }
             try {
-                // Subir a Supabase Storage (bucket 'avatars' debe existir y ser público)
-                const fileName = `${currentUser.id}_${Date.now()}.jpg`;
-                const { error: uploadError } = await window.bcClient.storage
-                    .from('avatars')
-                    .upload(fileName, file, { upsert: true });
+                const ext = file.name.split('.').pop();
+                const path = `avatars/${currentUserData.id}.${ext}`;
+                const { error: up } = await window.bcClient.storage.from('avatars').upload(path, file, { upsert: true });
+                if (up) throw up;
+                const { data } = window.bcClient.storage.from('avatars').getPublicUrl(path);
+                const { error: ue } = await window.bcClient.from('usuarios').update({ foto_url: data.publicUrl }).eq('id', currentUserData.id);
+                if (ue) throw ue;
+                currentUserData.foto_url = data.publicUrl;
+                updateUI(currentUserData); updateCardVisuals(currentUserData);
+                window.modalGlobal.success('Foto Actualizada','Tu foto se guardó correctamente.');
+            } catch (err) { window.modalGlobal.error('Error al Subir', err.message); }
+        }
 
-                if (uploadError) throw uploadError;
-
-                // Obtener URL pública
-                const { data: { publicUrl } } = window.bcClient.storage
-                    .from('avatars')
-                    .getPublicUrl(fileName);
-
-                // Actualizar BD
-                const { error: dbError } = await window.bcClient
-                    .from('usuarios')
-                    .update({ foto_url: publicUrl })
-                    .eq('id', currentUser.id);
-
-                if (dbError) throw dbError;
-
-                currentUser.foto_url = publicUrl;
-                updateUI(currentUser);
-                alert('✅ Foto actualizada correctamente');
-            } catch (err) {
-                console.error(err);
-                alert('❌ Error al subir foto: ' + err.message);
-            } finally {
-                btn.textContent = '📷 Cambiar Foto';
-                btn.disabled = false;
-            }
-        });
-
-        // Guardar Datos Textuales
-        document.getElementById('profileForm').addEventListener('submit', async (e) => {
+        async function handleSaveProfile(e) {
             e.preventDefault();
-            const btn = document.getElementById('saveBtn');
-            btn.textContent = '⏳ Guardando...';
-            btn.disabled = true;
-
+            const btn = document.getElementById('btnSaveProfile'); btn.disabled = true; btn.textContent = 'Guardando...';
             try {
                 const updates = {
                     nombres: document.getElementById('editNombres').value.trim(),
@@ -241,24 +371,15 @@
                     celular: document.getElementById('editCelular').value.trim(),
                     direccion: document.getElementById('editDireccion').value.trim()
                 };
-
-                const { error } = await window.bcClient
-                    .from('usuarios')
-                    .update(updates)
-                    .eq('id', currentUser.id);
-
+                if (!updates.nombres || !updates.apellidos) throw new Error('Nombres y apellidos obligatorios');
+                const { error } = await window.bcClient.from('usuarios').update(updates).eq('id', currentUserData.id);
                 if (error) throw error;
-
-                Object.assign(currentUser, updates);
-                updateUI(currentUser);
-                alert('✅ Datos guardados correctamente');
-            } catch (err) {
-                alert('❌ Error: ' + err.message);
-            } finally {
-                btn.textContent = '💾 Guardar Cambios';
-                btn.disabled = false;
-            }
-        });
+                currentUserData = { ...currentUserData, ...updates };
+                updateUI(currentUserData); updateCardVisuals(currentUserData);
+                window.modalGlobal.success('Datos Actualizados','Tu información se guardó correctamente.');
+            } catch (err) { window.modalGlobal.error('Error al Guardar', err.message); }
+            finally { btn.disabled = false; btn.textContent = 'Guardar Cambios'; }
+        }
     </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// js/auth.js - Login con DNI y contraseña
+// js/auth.js - Login personalizado por DNI
 
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('loginForm');
@@ -6,56 +6,44 @@ document.addEventListener('DOMContentLoaded', () => {
     const passInput = document.getElementById('password');
     const errorMsg = document.getElementById('errorMsg');
 
-    if (!form) {
-        console.error('❌ No se encontró el formulario #loginForm');
-        return;
-    }
+    if (!form) return;
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        
+
         const dni = dniInput.value.trim();
         const password = passInput.value.trim();
 
-        console.log('🔍 Intentando login con DNI:', dni);
-
         if (!dni || !password) {
-            showError('Por favor completa todos los campos');
+            showError('Completa todos los campos');
+            return;
+        }
+
+        if (!window.bcClient) {
+            showError('No hay conexión con la base de datos');
             return;
         }
 
         try {
-            // Buscar usuario por DNI
             const { data: user, error } = await window.bcClient
                 .from('usuarios')
                 .select('*')
                 .eq('dni', dni)
                 .single();
 
-            console.log('📦 Respuesta de Supabase:', { user, error });
-
             if (error || !user) {
-                console.error('❌ Usuario no encontrado:', error);
-                showError('DNI o contraseña incorrectos. Verifica tus datos.');
+                showError('DNI o contraseña incorrectos');
                 return;
             }
 
-            console.log('✅ Usuario encontrado:', user.nombres);
-            console.log('🔑 Contraseña en BD:', user.contrasena);
-            console.log('🔑 Contraseña ingresada:', password);
-
-            // Verificar contraseña
             if (user.contrasena !== password) {
-                console.error('❌ Contraseña no coincide');
-                showError('DNI o contraseña incorrectos. Verifica tus datos.');
+                showError('DNI o contraseña incorrectos');
                 return;
             }
 
-            console.log('✅ Login exitoso. Redirigiendo...');
-            
             // Guardar sesión
             localStorage.setItem('currentUser', JSON.stringify(user));
-            
+
             // Redirigir según rol
             if (user.rol === 'admin') {
                 window.location.href = 'admin/dashboard.html';
@@ -64,8 +52,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
         } catch (err) {
-            console.error('❌ Error inesperado:', err);
-            showError('Error de conexión. Intenta nuevamente.');
+            console.error('Error de login:', err);
+            showError('Error de conexión. Intenta de nuevo.');
         }
     });
 
