@@ -1,0 +1,164 @@
+/* ============================================
+   MÓDULO DE AHORROS - V5 (Selector de semanas + Reporte)
+   ============================================ */
+
+/* Banner */
+.ahorros-banner {
+    background: linear-gradient(135deg, var(--primary-darker) 0%, var(--primary) 50%, var(--accent) 100%);
+    border-radius: 18px; padding: 24px 28px; margin-bottom: 20px;
+    color: white; display: flex; justify-content: space-between; align-items: center;
+    gap: 20px; box-shadow: var(--shadow-md); position: relative; overflow: hidden; flex-wrap: wrap;
+}
+.ahorros-banner::before {
+    content: ''; position: absolute; top: -60%; right: -8%; width: 280px; height: 280px;
+    background: radial-gradient(circle, rgba(255,255,255,0.18) 0%, transparent 70%); border-radius: 50%;
+}
+.banner-info { flex: 1; position: relative; z-index: 1; min-width: 200px; }
+.banner-title { font-size: 1.5rem; font-weight: 800; margin-bottom: 6px; }
+.banner-subtitle { font-size: 0.9rem; opacity: 0.95; }
+.banner-subtitle strong { background: rgba(255,255,255,0.2); padding: 3px 10px; border-radius: 12px; font-size: 0.85rem; }
+.banner-stats { display: flex; gap: 20px; background: rgba(255,255,255,0.15); padding: 16px 24px; border-radius: 14px; backdrop-filter: blur(10px); position: relative; z-index: 1; }
+.banner-stat { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.banner-stat-value { font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.banner-stat-label { font-size: 0.65rem; opacity: 0.9; text-transform: uppercase; }
+.banner-divider { width: 1px; background: rgba(255,255,255,0.3); }
+
+/* Acciones rápidas */
+.quick-actions-bar { display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+.action-btn-primary, .action-btn-secondary {
+    display: flex; align-items: center; gap: 8px; padding: 12px 20px;
+    border-radius: 12px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none; transition: all 0.2s;
+}
+.action-btn-primary { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; box-shadow: 0 4px 12px rgba(109,40,217,0.3); }
+.action-btn-primary:hover { transform: translateY(-2px); }
+.action-btn-secondary { background: var(--card-bg); color: var(--text-main); border: 2px solid var(--border); }
+.action-btn-secondary:hover { border-color: var(--accent); }
+.action-icon { font-size: 1.1rem; }
+
+.field-hint { display: block; font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+
+/* ============================================
+   SELECTOR DESLIZABLE DE SEMANAS
+   ============================================ */
+.week-selector { padding: 16px 20px; margin-bottom: 20px; }
+.week-selector-inner { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.week-display { font-size: 1.05rem; font-weight: 700; color: var(--text-main); min-width: 130px; text-align: center; }
+.week-display strong { color: var(--primary); font-size: 1.3rem; }
+.week-dates { display: block; font-size: 0.72rem; color: var(--text-muted); font-weight: 500; }
+
+.week-range {
+    flex: 1; min-width: 180px; height: 8px; -webkit-appearance: none; appearance: none;
+    background: linear-gradient(90deg, var(--primary), var(--accent)); border-radius: 10px; outline: none; cursor: pointer;
+}
+.week-range::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%;
+    background: white; border: 4px solid var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: grab; transition: transform 0.15s;
+}
+.week-range::-webkit-slider-thumb:hover { transform: scale(1.15); }
+.week-range::-moz-range-thumb {
+    width: 24px; height: 24px; border-radius: 50%; background: white; border: 4px solid var(--primary);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25); cursor: grab;
+}
+
+/* Estados */
+.status-pagado-hoy { background: var(--success-light); color: #065f46; }
+.status-tardanza { background: var(--warning-light); color: #92400e; }
+.status-pendiente-semana { background: #f1f5f9; color: #64748b; }
+.status-congelado { background: var(--danger-light); color: #991b1b; }
+body.dark-mode .status-pagado-hoy { color: #6ee7b7; }
+body.dark-mode .status-tardanza { color: #fcd34d; }
+body.dark-mode .status-pendiente-semana { color: #94a3b8; }
+
+/* Métodos */
+.metodo-badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 600; }
+.metodo-efectivo { background: #d1fae5; color: #065f46; }
+.metodo-yape { background: #fce7f3; color: #9d174d; }
+.metodo-plin { background: #dbeafe; color: #1e40af; }
+.metodo-transferencia { background: #fef3c7; color: #92400e; }
+body.dark-mode .metodo-efectivo { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+body.dark-mode .metodo-yape { background: rgba(236,72,153,0.2); color: #f9a8d4; }
+body.dark-mode .metodo-plin { background: rgba(59,130,246,0.2); color: #93c5fd; }
+body.dark-mode .metodo-transferencia { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+/* Buscador de socios */
+.socio-search { position: relative; }
+.socio-search input { width: 100%; padding: 12px 14px 12px 42px; border: 2px solid var(--border); border-radius: 10px; font-size: 0.92rem; background: var(--bg-page); color: var(--text-main); }
+.socio-search input:focus { outline: none; border-color: var(--accent); background: var(--card-bg); }
+.socio-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 1.1rem; pointer-events: none; }
+.socio-results { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-lg); max-height: 220px; overflow-y: auto; z-index: 10; display: none; }
+.socio-results.active { display: block; }
+.socio-result-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; border-bottom: 1px solid var(--border); }
+.socio-result-item:last-child { border-bottom: none; }
+.socio-result-item:hover { background: rgba(109,40,217,0.08); }
+.socio-result-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; flex-shrink: 0; }
+.socio-result-info { flex: 1; min-width: 0; }
+.socio-result-name { font-weight: 600; font-size: 0.9rem; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.socio-result-dni { font-size: 0.75rem; color: var(--text-muted); }
+.socio-chip { display: none; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(135deg, rgba(109,40,217,0.1), rgba(217,70,239,0.1)); border: 2px solid var(--primary); border-radius: 12px; margin-top: 10px; }
+.socio-chip.active { display: flex; }
+.socio-chip-avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem; }
+.socio-chip-info { flex: 1; }
+.socio-chip-name { font-weight: 700; font-size: 0.9rem; color: var(--text-main); }
+.socio-chip-dni { font-size: 0.75rem; color: var(--text-muted); }
+.socio-chip-remove { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 1.2rem; padding: 4px 8px; border-radius: 8px; }
+.socio-chip-remove:hover { background: var(--danger-light); }
+
+/* Calendario */
+.calendario-container { background: var(--bg-page); border: 2px solid var(--border); border-radius: 16px; padding: 16px; margin-top: 8px; }
+.cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.cal-nav-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-main); cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0; }
+.cal-nav-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+.cal-title { font-weight: 700; font-size: 1rem; color: var(--text-main); text-transform: capitalize; }
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; }
+.cal-weekday { text-align: center; font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding: 4px 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 50%; font-size: 0.85rem; font-weight: 500; color: var(--text-main); cursor: pointer; border: none; background: transparent; position: relative; }
+.cal-day:hover:not(.empty):not(.selected) { background: rgba(109,40,217,0.12); }
+.cal-day.empty { cursor: default; }
+.cal-day.today { color: var(--primary); font-weight: 800; }
+.cal-day.today::after { content: ''; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
+.cal-day.selected { background: linear-gradient(135deg, var(--primary), var(--accent)); color: white; font-weight: 700; box-shadow: 0 4px 12px rgba(109,40,217,0.4); transform: scale(1.05); }
+.cal-day.past { opacity: 0.35; cursor: not-allowed; }
+.cal-resumen { display: flex; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.cal-resumen-item { flex: 1; min-width: 80px; text-align: center; padding: 8px; background: var(--card-bg); border-radius: 10px; border: 1px solid var(--border); }
+.cal-resumen-value { font-size: 1rem; font-weight: 800; color: var(--primary); }
+.cal-resumen-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600; }
+
+/* ============================================
+   REPORTE SEMANAL
+   ============================================ */
+.modal-xlarge { max-width: 920px; }
+.report-week-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--bg-page); padding: 14px 16px; border-radius: 14px; margin-bottom: 18px;
+    border: 1px solid var(--border);
+}
+.report-week-title { font-weight: 800; font-size: 1.1rem; color: var(--text-main); min-width: 110px; text-align: center; }
+.report-week-title span { color: var(--primary); font-size: 1.35rem; }
+.report-section { margin-bottom: 22px; }
+.report-section-title {
+    font-size: 0.95rem; font-weight: 700; color: var(--text-main);
+    margin-bottom: 10px; display: flex; align-items: center; gap: 8px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--border);
+}
+.report-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.report-table th { text-align: left; padding: 8px; font-size: 0.68rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; border-bottom: 2px solid var(--border); }
+.report-table td { padding: 9px 8px; border-bottom: 1px solid var(--border); color: var(--text-main); vertical-align: top; }
+.report-table tr:hover td { background: rgba(109,40,217,0.04); }
+.report-empty { text-align: center; padding: 18px; color: var(--text-muted); font-size: 0.88rem; background: var(--bg-page); border-radius: 10px; }
+.report-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; font-style: italic; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .ahorros-banner { flex-direction: column; align-items: flex-start; padding: 18px; }
+    .banner-stats { width: 100%; justify-content: space-around; padding: 12px; }
+    .banner-divider { display: none; }
+    .quick-actions-bar { flex-direction: column; }
+    .action-btn-primary, .action-btn-secondary { width: 100%; justify-content: center; }
+    .week-selector-inner { flex-direction: column; align-items: stretch; }
+    .week-range { width: 100%; }
+    .modal-xlarge { max-width: 96vw; }
+    .report-week-bar { flex-direction: column; }
+    .report-table { font-size: 0.72rem; }
+    .report-table th, .report-table td { padding: 6px 4px; }
+}

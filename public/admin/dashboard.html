@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrador | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
+        </div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="userProfileBtn">
+                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
+            </div>
+            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <aside class="dash-sidebar" id="dashSidebar">
+        <div class="sidebar-section-title">Principal</div>
+        <a href="dashboard.html" class="nav-item active"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span><span class="nav-badge" id="badgeSocios">0</span></a>
+        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
+        <div class="sidebar-section-title">Créditos</div>
+        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span><span class="nav-badge" id="badgePrestamos">0</span></a>
+        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span><span class="nav-badge" id="badgeMultas">0</span></a>
+        <div class="sidebar-section-title">Operación</div>
+        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
+        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
+        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
+        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dash-main">
+        <div class="welcome-banner" id="welcomeBanner">
+            <div class="welcome-content">
+                <h1 class="welcome-title">¡Bienvenida, <span id="welcomeName">Teresa</span>! 👋</h1>
+                <p class="welcome-subtitle"><span id="welcomeDate">—</span> · Ciclo: <strong id="welcomeCiclo">—</strong></p>
+            </div>
+            <div class="welcome-stats">
+                <div class="welcome-stat"><span class="welcome-stat-value" id="welcomeSemana">Sem 1</span><span class="welcome-stat-label">de 26</span></div>
+                <div class="welcome-divider"></div>
+                <div class="welcome-stat"><span class="welcome-stat-value" id="welcomeProximaReunion">—</span><span class="welcome-stat-label">Próx. reunión</span></div>
+                <div class="welcome-divider"></div>
+                <div class="welcome-stat"><span class="welcome-stat-value" id="welcomeSociosActivos">59</span><span class="welcome-stat-label">Socios</span></div>
+            </div>
+        </div>
+
+        <section class="metrics-section">
+            <h2 class="section-title">📊 Resumen Financiero General</h2>
+            <div class="metrics-grid">
+                <div class="metric-card success"><div class="metric-header"><div><span class="metric-label">Fondo Total en Caja</span><p class="metric-description">Ahorros + Multas - Préstamos</p></div><div class="metric-icon">💰</div></div><div class="metric-value" id="metricCaja">S/ 0.00</div><div class="metric-footer"><span class="metric-change up">▲ Disponible</span></div></div>
+                <div class="metric-card primary"><div class="metric-header"><div><span class="metric-label">Prestado en Campo</span><p class="metric-description">Capital circulante</p></div><div class="metric-icon">🏦</div></div><div class="metric-value" id="metricPrestado">S/ 0.00</div><div class="metric-footer"><span class="metric-change"><span id="metricPrestadosCount">0</span> activos</span></div></div>
+                <div class="metric-card warning"><div class="metric-header"><div><span class="metric-label">Multas por Cobrar</span><p class="metric-description">Pendientes</p></div><div class="metric-icon">⚠️</div></div><div class="metric-value" id="metricMultas">S/ 0.00</div><div class="metric-footer"><span class="metric-change"><span id="metricMultasCount">0</span> pendientes</span></div></div>
+                <div class="metric-card danger"><div class="metric-header"><div><span class="metric-label">Socios Morosos</span><p class="metric-description">Cuentas congeladas</p></div><div class="metric-icon">🚨</div></div><div class="metric-value" id="metricMorosos">0</div><div class="metric-footer"><span class="metric-change down">Requieren acción</span></div></div>
+            </div>
+        </section>
+
+        <section class="content-section">
+            <div class="content-grid">
+                <div class="content-card large"><div class="content-card-header"><h3 class="content-card-title">📈 Evolución del Fondo</h3><button class="btn-small">Exportar</button></div><div class="chart-container"><canvas id="chartFondo"></canvas></div></div>
+                <div class="content-card"><div class="content-card-header"><h3 class="content-card-title">🔔 Alertas Recientes</h3></div><div id="alertasContainer"><div class="alert-item info"><span class="alert-icon">ℹ️</span><div class="alert-content"><div class="alert-title">Sin alertas</div><div class="alert-desc">Todo en orden</div></div></div><div class="alert-item success"><span class="alert-icon">✅</span><div class="alert-content"><div class="alert-title">Sistema operativo</div><div class="alert-desc">Conexión estable</div></div></div></div></div>
+            </div>
+        </section>
+
+        <section class="tables-section">
+            <div class="content-card"><div class="content-card-header"><h3 class="content-card-title">⏰ Préstamos por Vencer</h3><a href="prestamos.html" class="btn-small">Ver Todos →</a></div><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>Socio</th><th>Monto</th><th>Tasa</th><th>Vence</th><th>Estado</th></tr></thead><tbody id="tablaPrestamosVencimiento"><tr><td colspan="5" style="text-align:center; color:var(--text-muted); padding:30px;">🎉 No hay préstamos próximos a vencer</td></tr></tbody></table></div></div>
+            <div class="content-card" style="margin-top:20px;"><div class="content-card-header"><h3 class="content-card-title">👥 Socios Recientes</h3><a href="socios.html" class="btn-small">Gestionar →</a></div><div style="overflow-x:auto;"><table class="data-table"><thead><tr><th>DNI</th><th>Nombre</th><th>Rol</th><th>Estado</th></tr></thead><tbody id="tablaSociosRecientes"><tr><td colspan="4" style="text-align:center; color:var(--text-muted); padding:20px;">Cargando...</td></tr></tbody></table></div></div>
+        </section>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item active"><span class="bottom-icon">📊</span><span>Inicio</span></a>
+        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
+        <a href="prestamos.html" class="bottom-item"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
+        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
+    </nav>
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
+        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
+        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
+        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
+        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
+        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
+        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+    </div>
+
+    <div class="modal-backdrop" id="profileModal">
+        <div class="modal-card">
+            <div class="modal-header"><h2>⚙️ Mi Perfil</h2><button class="modal-close" id="closeProfileModal">✕</button></div>
+            <div class="modal-tabs">
+                <button class="tab-btn active" data-tab="datos">Datos</button>
+                <button class="tab-btn" data-tab="foto">Foto</button>
+                <button class="tab-btn" data-tab="password">Contraseña</button>
+            </div>
+            <div class="modal-body">
+                <div class="tab-content active" id="tab-datos">
+                    <div class="form-group"><label>Nombres</label><input type="text" id="profileNombres"></div>
+                    <div class="form-group"><label>Apellidos</label><input type="text" id="profileApellidos"></div>
+                    <div class="form-group"><label>Celular</label><input type="tel" id="profileCelular" maxlength="9"></div>
+                    <div class="form-group"><label>Dirección</label><input type="text" id="profileDireccion"></div>
+                    <button class="btn-primary-full" id="saveProfileBtn">Guardar Cambios</button>
+                </div>
+                <div class="tab-content" id="tab-foto">
+                    <div class="photo-preview"><div class="photo-circle" id="photoCircle"><span id="photoInitial">T</span><img id="photoImg" src="" style="display:none;"></div></div>
+                    <div class="form-group"><label>Subir Foto</label><input type="file" id="photoInput" accept="image/*" style="display:none;"><button class="btn-secondary-full" id="uploadPhotoBtn">📷 Seleccionar Imagen</button></div>
+                    <p class="photo-hint">JPG/PNG. Máx 2MB.</p>
+                </div>
+                <div class="tab-content" id="tab-password">
+                    <div class="form-group"><label>Contraseña Actual</label><input type="password" id="currentPassword"></div>
+                    <div class="form-group"><label>Nueva Contraseña</label><input type="password" id="newPassword"></div>
+                    <div class="form-group"><label>Confirmar</label><input type="password" id="confirmPassword"></div>
+                    <button class="btn-primary-full" id="changePasswordBtn">Cambiar Contraseña</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
+    <script src="../js/admin/dashboard.js"></script>
+</body>
+</html>

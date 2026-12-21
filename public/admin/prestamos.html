@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Préstamos | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/ahorros.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
+        </div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="userProfileBtn">
+                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
+            </div>
+            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <aside class="dash-sidebar" id="dashSidebar">
+        <div class="sidebar-section-title">Principal</div>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span></a>
+        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
+        <div class="sidebar-section-title">Créditos</div>
+        <a href="prestamos.html" class="nav-item active"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
+        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span></a>
+        <div class="sidebar-section-title">Operación</div>
+        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
+        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
+        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
+        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dash-main">
+        <div class="ahorros-banner">
+            <div class="banner-info">
+                <h1 class="banner-title">🏦 Gestión de Créditos</h1>
+                <p class="banner-subtitle">Desembolsos y amortizaciones · Ciclo: <strong id="bannerCiclo">—</strong></p>
+            </div>
+            <div class="banner-stats">
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiPrestado">S/ 0</span><span class="banner-stat-label">En Campo</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiActivos">0</span><span class="banner-stat-label">Activos</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiMorosos">0</span><span class="banner-stat-label">Morosos</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiCaja">S/ 0</span><span class="banner-stat-label">Caja Disponible</span></div>
+            </div>
+        </div>
+
+        <div class="quick-actions-bar">
+            <button class="action-btn-primary" id="btnNuevoPrestamo"><span class="action-icon">➕</span><span>Nuevo Préstamo</span></button>
+            <button class="action-btn-secondary" id="btnRegistrarPago"><span class="action-icon">💳</span><span>Registrar Pago</span></button>
+        </div>
+
+        <div class="filter-bar">
+            <div class="search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Buscar socio...">
+            </div>
+            <div class="filter-pills">
+                <button class="pill active" data-filter="todos">Todos <span class="pill-count" id="countTodos">0</span></button>
+                <button class="pill" data-filter="activo">Activos <span class="pill-count" id="countActivos">0</span></button>
+                <button class="pill" data-filter="moratorio">Morosos <span class="pill-count" id="countMorosos">0</span></button>
+                <button class="pill" data-filter="pagado">Pagados <span class="pill-count" id="countPagados">0</span></button>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Socio</th><th>Principal</th><th>Tasa</th><th>Total</th><th>Saldo</th><th>Cuota/Sem</th><th>Vence</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="tbodyPrestamos"><tr><td colspan="9" class="empty-state">Cargando préstamos...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
+        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
+        <a href="prestamos.html" class="bottom-item active"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
+        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
+    </nav>
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
+        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
+        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
+        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
+        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
+        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
+        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+    </div>
+
+    <!-- MODAL NUEVO PRÉSTAMO -->
+    <div class="modal-backdrop" id="modalPrestamo">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2>➕ Nuevo Préstamo</h2><button class="modal-close" id="closeModalPrestamo">✕</button></div>
+            <div class="modal-body">
+                <form id="formPrestamo">
+                    <div class="form-group">
+                        <label>Socio *</label>
+                        <select id="prestamoSocio" required><option value="">— Seleccionar —</option></select>
+                        <small class="field-hint" id="prestamoCapacidad">Capacidad: —</small>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group"><label>Monto Principal (S/) *</label><input type="number" id="prestamoMonto" min="10" step="0.01" required></div>
+                        <div class="form-group"><label>Tasa de Interés *</label><select id="prestamoTasa"><option value="10">10%</option><option value="15">15%</option></select></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Plazo (semanas) *</label>
+                        <select id="prestamoPlazo">
+                            <option value="4">4 semanas</option><option value="8">8 semanas</option>
+                            <option value="12" selected>12 semanas</option><option value="16">16 semanas</option>
+                            <option value="20">20 semanas</option><option value="24">24 semanas</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Aval (opcional)</label><input type="text" id="prestamoAval" placeholder="Socio que avala"></div>
+                    <div class="form-group"><label>Observaciones</label><textarea id="prestamoObs" rows="2"></textarea></div>
+                    <div class="info-box" id="resumenPrestamo" style="display:none;">
+                        <strong>📐 Resumen del crédito:</strong>
+                        <p>Interés: <code id="resInteres">—</code> · Total a devolver: <code id="resTotal">—</code></p>
+                        <p>Cuota semanal: <code id="resCuota">—</code> · Vence: <code id="resVence">—</code></p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" id="cancelModalPrestamo">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="savePrestamoBtn">Desembolsar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REGISTRAR PAGO -->
+    <div class="modal-backdrop" id="modalPago">
+        <div class="modal-card">
+            <div class="modal-header"><h2>💳 Registrar Pago / Devolución</h2><button class="modal-close" id="closeModalPago">✕</button></div>
+            <div class="modal-body">
+                <form id="formPago">
+                    <div class="form-group">
+                        <label>Préstamo *</label>
+                        <select id="pagoPrestamo" required><option value="">— Seleccionar —</option></select>
+                        <small class="field-hint" id="pagoSaldo">Saldo: —</small>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group"><label>A Capital (S/) *</label><input type="number" id="pagoCapital" min="0" step="0.01" value="0" required></div>
+                        <div class="form-group"><label>A Interés (S/) *</label><input type="number" id="pagoInteres" min="0" step="0.01" value="0" required></div>
+                    </div>
+                    <div class="form-group"><label>Comisión (S/)</label><input type="number" id="pagoComision" min="0" step="0.01" value="0"></div>
+                    <div class="form-group">
+                        <label>Método de Pago *</label>
+                        <select id="pagoMetodo"><option value="Efectivo">💵 Efectivo</option><option value="Yape">📱 Yape</option><option value="Plin">📱 Plin</option><option value="Transferencia">🏦 Transferencia</option></select>
+                    </div>
+                    <div class="form-group" id="pagoGrupoOp" style="display:none;"><label>N° Operación *</label><input type="text" id="pagoOperacion"></div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" id="cancelModalPago">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="savePagoBtn">Registrar Pago</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALLE -->
+    <div class="modal-backdrop" id="modalDetallePrestamo">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2>📋 Detalle del Préstamo</h2><button class="modal-close" id="closeModalDetalleP">✕</button></div>
+            <div class="modal-body" id="detallePrestamoBody"></div>
+        </div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
+    <script src="../js/admin/prestamos.js"></script>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Banco Comunal - Documento de Especificaciones Técnicas</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        line-height: 1.6;
+        color: #1a1a1a;
+        background: #f5f5f5;
+        padding: 20px;
+    }
+    
+    .no-print {
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        z-index: 1000;
+        display: flex;
+        gap: 10px;
+    }
+    
+    .btn-pdf {
+        background: #0066cc;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        font-size: 16px;
+        font-weight: bold;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        transition: all 0.3s;
+    }
+    
+    .btn-pdf:hover {
+        background: #0052a3;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    }
+    
+    .document {
+        max-width: 900px;
+        margin: 0 auto;
+        background: white;
+        padding: 60px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+    }
+    
+    .cover {
+        text-align: center;
+        padding: 80px 40px;
+        border-bottom: 4px solid #0066cc;
+        margin-bottom: 40px;
+    }
+    
+    .cover h1 {
+        font-size: 36px;
+        color: #0066cc;
+        margin-bottom: 20px;
+        letter-spacing: 1px;
+    }
+    
+    .cover h2 {
+        font-size: 22px;
+        color: #555;
+        font-weight: normal;
+        margin-bottom: 40px;
+    }
+    
+    .cover .meta {
+        margin-top: 60px;
+        font-size: 14px;
+        color: #666;
+        line-height: 2;
+    }
+    
+    .cover .badge {
+        display: inline-block;
+        background: #0066cc;
+        color: white;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        margin-top: 20px;
+    }
+    
+    h1 {
+        color: #0066cc;
+        font-size: 28px;
+        margin: 40px 0 20px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid #e0e0e0;
+        page-break-after: avoid;
+    }
+    
+    h2 {
+        color: #0052a3;
+        font-size: 22px;
+        margin: 30px 0 15px;
+        page-break-after: avoid;
+    }
+    
+    h3 {
+        color: #333;
+        font-size: 18px;
+        margin: 25px 0 12px;
+        page-break-after: avoid;
+    }
+    
+    h4 {
+        color: #555;
+        font-size: 16px;
+        margin: 20px 0 10px;
+    }
+    
+    p {
+        margin-bottom: 12px;
+        text-align: justify;
+    }
+    
+    ul, ol {
+        margin: 10px 0 15px 25px;
+    }
+    
+    li {
+        margin-bottom: 6px;
+    }
+    
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 20px 0;
+        font-size: 14px;
+        page-break-inside: avoid;
+    }
+    
+    th {
+        background: #0066cc;
+        color: white;
+        padding: 12px;
+        text-align: left;
+        font-weight: 600;
+    }
+    
+    td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e0e0e0;
+    }
+    
+    tr:nth-child(even) {
+        background: #f9f9f9;
+    }
+    
+    code {
+        background: #f4f4f4;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 13px;
+        color: #c7254e;
+    }
+    
+    pre {
+        background: #2d2d2d;
+        color: #f8f8f2;
+        padding: 20px;
+        border-radius: 8px;
+        overflow-x: auto;
+        margin: 15px 0;
+        font-size: 13px;
+        line-height: 1.5;
+        page-break-inside: avoid;
+    }
+    
+    pre code {
+        background: transparent;
+        color: #f8f8f2;
+        padding: 0;
+    }
+    
+    .alert {
+        background: #fff3cd;
+        border-left: 4px solid #ffc107;
+        padding: 15px 20px;
+        margin: 20px 0;
+        border-radius: 4px;
+    }
+    
+    .alert-danger {
+        background: #f8d7da;
+        border-left: 4px solid #dc3545;
+    }
+    
+    .alert-info {
+        background: #d1ecf1;
+        border-left: 4px solid #17a2b8;
+    }
+    
+    .alert-success {
+        background: #d4edda;
+        border-left: 4px solid #28a745;
+    }
+    
+    .alert strong {
+        display: block;
+        margin-bottom: 5px;
+    }
+    
+    .toc {
+        background: #f9f9f9;
+        padding: 25px 30px;
+        border-radius: 8px;
+        margin: 30px 0;
+        border: 1px solid #e0e0e0;
+    }
+    
+    .toc h2 {
+        margin-top: 0;
+        color: #0066cc;
+        font-size: 20px;
+    }
+    
+    .toc ol {
+        margin-left: 20px;
+    }
+    
+    .toc a {
+        color: #0066cc;
+        text-decoration: none;
+    }
+    
+    .toc a:hover {
+        text-decoration: underline;
+    }
+    
+    .toc li {
+        margin-bottom: 8px;
+    }
+    
+    .formula {
+        background: #f4f4f4;
+        padding: 15px 20px;
+        border-radius: 6px;
+        font-family: 'Courier New', monospace;
+        margin: 15px 0;
+        border-left: 4px solid #0066cc;
+    }
+    
+    .checklist {
+        list-style: none;
+        margin-left: 0;
+    }
+    
+    .checklist li {
+        padding: 8px 0 8px 30px;
+        position: relative;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .checklist li::before {
+        content: "☐";
+        position: absolute;
+        left: 0;
+        color: #0066cc;
+        font-size: 18px;
+    }
+    
+    .footer {
+        margin-top: 60px;
+        padding-top: 20px;
+        border-top: 2px solid #e0e0e0;
+        text-align: center;
+        font-size: 12px;
+        color: #888;
+    }
+    
+    .page-break {
+        page-break-after: always;
+    }
+    
+    @media print {
+        body {
+            background: white;
+            padding: 0;
+        }
+        
+        .no-print {
+            display: none !important;
+        }
+        
+        .document {
+            box-shadow: none;
+            padding: 20px;
+            max-width: 100%;
+        }
+        
+        h1, h2, h3 {
+            page-break-after: avoid;
+        }
+        
+        table, pre, .alert {
+            page-break-inside: avoid;
+        }
+        
+        a {
+            color: #0066cc;
+            text-decoration: none;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+    <button class="btn-pdf" onclick="window.print()">📥 Descargar PDF</button>
+</div>
+
+<div class="document">
+
+<!-- PORTADA -->
+<div class="cover">
+    <h1>BANCO COMUNAL</h1>
+    <h2>Documento de Especificaciones Técnicas</h2>
+    <h2 style="font-size: 18px; color: #888;">Sistema de Gestión Financiera v1.0</h2>
+    <div class="meta">
+        <strong>Fecha de Creación:</strong> 21 de diciembre de 2026<br>
+        <strong>Versión:</strong> 1.0<br>
+        <strong>Estado:</strong> En Desarrollo<br>
+        <strong>Directiva:</strong> Teresa (Presidenta), Carla (Fiscal), Mary (Tesorera)<br>
+        <strong>Usuarios:</strong> 59 socios + 3 administradores
+    </div>
+    <div class="badge">DOCUMENTO CONFIDENCIAL</div>
+</div>
+
+<!-- TABLA DE CONTENIDOS -->
+<div class="toc">
+    <h2>📑 Tabla de Contenidos</h2>
+    <ol>
+        <li><a href="#seccion1">Descripción General del Sistema</a></li>
+        <li><a href="#seccion2">Stack Tecnológico</a></li>
+        <li><a href="#seccion3">Roles y Permisos</a></li>
+        <li><a href="#seccion4">Reglas de Negocio Financieras</a></li>
+        <li><a href="#seccion5">Estructura de Base de Datos</a></li>
+        <li><a href="#seccion6">Funcionalidades por Módulo</a></li>
+        <li><a href="#seccion7">Seguridad y Control Interno</a></li>
+        <li><a href="#seccion8">Reportes y Visualizaciones</a></li>
+        <li><a href="#seccion9">Automatizaciones</a></li>
+        <li><a href="#seccion10">Estructura de Archivos</a></li>
+        <li><a href="#seccion11">Fases de Desarrollo</a></li>
+        <li><a href="#seccion12">Consideraciones de Riesgo</a></li>
+        <li><a href="#seccion13">Checklist de Implementación</a></li>
+    </ol>
+</div>
+
+<!-- SECCIÓN 1 -->
+<h1 id="seccion1">1. Descripción General del Sistema</h1>
+
+<table>
+    <tr><th style="width: 30%;">Atributo</th><th>Descripción</th></tr>
+    <tr><td><strong>Nombre del Proyecto</strong></td><td>Banco Comunal - Sistema de Gestión Financiera</td></tr>
+    <tr><td><strong>Tipo de Institución</strong></td><td>Asociación de ahorro y préstamo comunal (tandas/juntas)</td></tr>
+    <tr><td><strong>Usuarios</strong></td><td>59 socios + 3 administradores (directiva)</td></tr>
+    <tr><td><strong>Ciclo Operativo</strong></td><td>6 meses (semestral)</td></tr>
+    <tr><td><strong>Reunión Semanal</strong></td><td>Lunes 9:00 AM (tolerancia 10 minutos)</td></tr>
+    <tr><td><strong>Moneda</strong></td><td>Soles (S/.)</td></tr>
+</table>
+
+<p><strong>Objetivo:</strong> Digitalizar el flujo de caja del banco comunal, garantizando transparencia para los 59 socios, automatizando cobros de penalizaciones bajo reglas horarias, e implementando permisos jerárquicos según el rol del usuario.</p>
+
+<!-- SECCIÓN 2 -->
+<h1 id="seccion2">2. Stack Tecnológico</h1>
+
+<h2>Backend y Base de Datos</h2>
+<ul>
+    <li><strong>Base de Datos:</strong> PostgreSQL (Supabase)</li>
+    <li><strong>Autenticación:</strong> Supabase Auth</li>
+    <li><strong>Row Level Security (RLS):</strong> Habilitado para segregación de datos</li>
+    <li><strong>Audit Trail:</strong> Triggers para historial de auditoría</li>
+</ul>
+
+<h2>Frontend</h2>
+<ul>
+    <li><strong>Lenguaje:</strong> HTML5 + JavaScript Vanilla</li>
+    <li><strong>Estilos:</strong> Tailwind CSS (mobile-first, responsive)</li>
+    <li><strong>Modo Oscuro:</strong> Toggle manual</li>
+    <li><strong>Arquitectura:</strong> Multi-página (HTML separados por módulo)</li>
+</ul>
+
+<h2>Despliegue</h2>
+<ul>
+    <li><strong>Frontend:</strong> Vercel</li>
+    <li><strong>Backend:</strong> Supabase Cloud</li>
+    <li><strong>Variables de Entorno:</strong> Archivo <code>.env</code> (nunca subir a GitHub)</li>
+</ul>
+
+<!-- SECCIÓN 3 -->
+<h1 id="seccion3">3. Roles y Permisos</h1>
+
+<h2>A. Administradores (Directiva)</h2>
+<p><strong>Usuarios:</strong> Teresa (Presidenta), Carla (Fiscal), Mary (Tesorera)</p>
+<p><strong>Permisos:</strong></p>
+<ul>
+    <li>✅ Lectura y escritura completa</li>
+    <li>✅ Gestión de socios (crear, editar, desactivar)</li>
+    <li>✅ Registro de ahorros semanales</li>
+    <li>✅ Aprobación de préstamos</li>
+    <li>✅ Registro de pagos de préstamos</li>
+    <li>✅ Aplicación y exoneración de multas</li>
+    <li>✅ Registro de asistencia (escaneo QR)</li>
+    <li>✅ Cierre de ciclo y distribución de utilidades</li>
+    <li>✅ Consulta de audit log</li>
+    <li>✅ Generación de reportes PDF/Excel</li>
+</ul>
+
+<div class="alert alert-info">
+    <strong>Nota:</strong> Los admins también son socios, pero tienen credenciales separadas y pueden pedir préstamos (requieren aprobación física de los 3 admins).
+</div>
+
+<h2>B. Socios Regulares</h2>
+<p><strong>Usuarios:</strong> 59 socios activos</p>
+<p><strong>Permisos:</strong></p>
+<ul>
+    <li>✅ Solo lectura de sus propios datos</li>
+    <li>✅ Visualización de estado de cuenta personal</li>
+    <li>✅ Historial de ahorros, préstamos, multas</li>
+    <li>✅ Gráficos y estadísticas personales</li>
+    <li>✅ Notificaciones in-app (campanita)</li>
+    <li>❌ No pueden ver datos de otros socios</li>
+    <li>❌ No pueden modificar ningún registro</li>
+</ul>
+
+<!-- SECCIÓN 4 -->
+<h1 id="seccion4">4. Reglas de Negocio Financieras</h1>
+
+<h2>A. Ahorros Semanales</h2>
+<table>
+    <tr><th>Atributo</th><th>Valor</th></tr>
+    <tr><td>Monto obligatorio</td><td>S/. 50 por semana</td></tr>
+    <tr><td>Día de pago</td><td>Lunes durante la reunión</td></tr>
+    <tr><td>Métodos de pago</td><td>Efectivo, Yape, Plin, Transferencia</td></tr>
+    <tr><td>Registro</td><td>Manual por el admin (con número de operación si aplica)</td></tr>
+</table>
+
+<h2>B. Préstamos</h2>
+<table>
+    <tr><th>Atributo</th><th>Valor</th></tr>
+    <tr><td>Plazo</td><td>4 semanas (estándar)</td></tr>
+    <tr><td>Tasa de interés</td><td>10% o 15% (elegida por el socio)</td></tr>
+    <tr><td>Cálculo de interés</td><td>Fijo sobre el capital</td></tr>
+    <tr><td>Ejemplo</td><td>S/. 500 al 10% = S/. 50 interés → Total S/. 550</td></tr>
+    <tr><td>Monto máximo</td><td>Total ahorrado × 3</td></tr>
+    <tr><td>Condición</td><td>Solo 1 préstamo activo a la vez</td></tr>
+    <tr><td>Activación</td><td>Solo en reuniones presenciales (lunes)</td></tr>
+    <tr><td>Pagos</td><td>Parciales (el socio paga lo que puede)</td></tr>
+    <tr><td>Imputación</td><td>Interés primero, luego capital</td></tr>
+</table>
+
+<h2>C. Multas</h2>
+<table>
+    <tr><th>Tipo</th><th>Monto</th><th>Condición</th></tr>
+    <tr><td>Tardanza</td><td>S/. 5</td><td>Llegar después de 9:10 AM</td></tr>
+    <tr><td>No ahorrar</td><td>S/. 10</td><td>No depositar S/. 50 en la reunión</td></tr>
+    <tr><td>Morosidad</td><td>Variable</td><td>Préstamo vencido sin pagar</td></tr>
+</table>
+
+<div class="alert">
+    <strong>Reglas de multas:</strong>
+    <ul style="margin-top: 8px;">
+        <li>Se pagan en el momento (no se acumulan)</li>
+        <li>El admin puede exonerar manualmente (no recomendado)</li>
+        <li>Multa por inasistencia se genera automáticamente el lunes a las 12:00 PM</li>
+    </ul>
+</div>
+
+<h2>D. Asistencia</h2>
+<ul>
+    <li><strong>Registro:</strong> Admin escanea QR del socio</li>
+    <li><strong>QR:</strong> Fijo por socio (no varía por reunión)</li>
+    <li><strong>Estados:</strong> Presente, Tardanza, Ausente</li>
+    <li><strong>Tolerancia:</strong> 10 minutos (hasta 9:10 AM)</li>
+</ul>
+
+<h2>E. Morosidad y Congelamiento</h2>
+<p>Si un socio tiene préstamo vencido:</p>
+<ul>
+    <li>Cuenta se congela</li>
+    <li>No puede pedir nuevos préstamos</li>
+    <li>Puede seguir ahorrando</li>
+    <li>Al cerrar ciclo, se descuenta la deuda del ahorro</li>
+</ul>
+
+<h2>F. Cierre de Ciclo (6 meses)</h2>
+<div class="formula">
+Fondo Líquido = Total Ahorros + Total Intereses + Total Multas Pagadas<br>
+Utilidad Neta = Intereses + Multas<br>
+Distribución = Proporcional al ahorro de cada socio
+</div>
+
+<p><strong>Ejemplo:</strong></p>
+<ul>
+    <li>Socio ahorró S/. 1,200 (4% del pozo total)</li>
+    <li>Utilidad total del ciclo: S/. 5,000</li>
+    <li>Socio recibe: S/. 1,200 (ahorro) + S/. 200 (4% de utilidad) = <strong>S/. 1,400</strong></li>
+</ul>
+
+<!-- SECCIÓN 5 -->
+<h1 id="seccion5">5. Estructura de Base de Datos</h1>
+
+<h2>Tablas Principales</h2>
+<ol>
+    <li><strong>ciclos:</strong> Periodos de 6 meses</li>
+    <li><strong>usuarios:</strong> Socios y admins (con DNI como username)</li>
+    <li><strong>ahorros:</strong> Registro semanal de aportes</li>
+    <li><strong>prestamos:</strong> Solicitudes y estados de préstamos</li>
+    <li><strong>pagos_prestamo:</strong> Abonos parciales a préstamos</li>
+    <li><strong>multas:</strong> Penalizaciones aplicadas</li>
+    <li><strong>asistencia:</strong> Registro de asistencia semanal</li>
+    <li><strong>notificaciones:</strong> Alertas in-app para socios</li>
+    <li><strong>audit_log:</strong> Historial de auditoría (inmutable)</li>
+    <li><strong>configuracion:</strong> Parámetros del sistema</li>
+</ol>
+
+<h2>Row Level Security (RLS)</h2>
+<ul>
+    <li><strong>Socios:</strong> Solo ven sus propios datos</li>
+    <li><strong>Admins:</strong> Ven todos los datos</li>
+    <li><strong>Audit log:</strong> Solo admins pueden consultar</li>
+</ul>
+
+<h2>Triggers Automáticos</h2>
+<ul>
+    <li>Actualización de <code>updated_at</code> en tablas críticas</li>
+    <li>Cálculo automático de saldo pendiente en préstamos</li>
+    <li>Registro en audit_log para operaciones financieras</li>
+</ul>
+
+<!-- SECCIÓN 6 -->
+<h1 id="seccion6">6. Funcionalidades por Módulo</h1>
+
+<h2>A. Panel de Administrador</h2>
+
+<h3>Dashboard</h3>
+<ul>
+    <li>Fondo total en caja</li>
+    <li>Total prestado en campo</li>
+    <li>Multas por cobrar</li>
+    <li>Préstamos próximos a vencer</li>
+    <li>Socios morosos</li>
+</ul>
+
+<h3>Gestión de Socios</h3>
+<ul>
+    <li>Lista completa de socios</li>
+    <li>Crear/editar/desactivar socios</li>
+    <li>Ver estado de cuenta de cualquier socio</li>
+</ul>
+
+<h3>Registro de Ahorros</h3>
+<ul>
+    <li>Formulario para registrar aporte semanal</li>
+    <li>Selección de socio</li>
+    <li>Método de pago (efectivo/Yape/Plin)</li>
+    <li>Número de operación (si aplica)</li>
+</ul>
+
+<h3>Gestión de Préstamos</h3>
+<ul>
+    <li>Lista de préstamos activos</li>
+    <li>Aprobar nuevo préstamo (validar monto máximo)</li>
+    <li>Registrar pagos parciales</li>
+    <li>Marcar como moratorio si vence</li>
+</ul>
+
+<h3>Módulo de Multas</h3>
+<ul>
+    <li>Lista de multas pendientes</li>
+    <li>Marcar como pagada</li>
+    <li>Exonerar multa (con motivo)</li>
+</ul>
+
+<h3>Asistencia</h3>
+<ul>
+    <li>Escaneo de QR (cámara del dispositivo)</li>
+    <li>Lista de asistencia del día</li>
+    <li>Marcar tardanza/ausencia manualmente</li>
+</ul>
+
+<h3>Reportes</h3>
+<ul>
+    <li>Generar PDF/Excel por socio</li>
+    <li>Reportes por día/semana/mes</li>
+    <li>Gráficos estadísticos</li>
+</ul>
+
+<h3>Cierre de Ciclo</h3>
+<ul>
+    <li>Calcular utilidades</li>
+    <li>Distribuir proporcionalmente</li>
+    <li>Descargar reportes finales</li>
+    <li>Reiniciar sistema para nuevo ciclo</li>
+</ul>
+
+<h3>Audit Log</h3>
+<ul>
+    <li>Historial completo de acciones</li>
+    <li>Filtros por usuario/fecha/acción</li>
+</ul>
+
+<h2>B. Panel de Socio</h2>
+
+<h3>Dashboard</h3>
+<ul>
+    <li>Total ahorrado en el ciclo</li>
+    <li>Préstamo activo (si existe)</li>
+    <li>Multas pendientes</li>
+    <li>Próxima reunión</li>
+</ul>
+
+<h3>Estado de Cuenta</h3>
+<ul>
+    <li>Historial de ahorros semanales</li>
+    <li>Historial de préstamos y pagos</li>
+    <li>Historial de multas</li>
+    <li>Gráficos de evolución</li>
+</ul>
+
+<h3>Notificaciones</h3>
+<ul>
+    <li>Campanita con alertas</li>
+    <li>Multas aplicadas</li>
+    <li>Préstamos próximos a vencer</li>
+    <li>Pagos registrados</li>
+</ul>
+
+<!-- SECCIÓN 7 -->
+<h1 id="seccion7">7. Seguridad y Control Interno</h1>
+
+<h2>Autenticación</h2>
+<ul>
+    <li><strong>Login:</strong> DNI + contraseña (inicial: 12345678)</li>
+    <li><strong>Supabase Auth:</strong> Email ficticio (DNI@banco.comunal.local)</li>
+    <li><strong>Cambio de contraseña:</strong> Obligatorio en primer login</li>
+    <li><strong>Requisitos:</strong> Mínimo 8 caracteres</li>
+</ul>
+
+<h2>Auditoría</h2>
+<ul>
+    <li>Todas las operaciones financieras se registran en <code>audit_log</code></li>
+    <li>Incluye: usuario, acción, tabla afectada, datos anteriores/nuevos</li>
+    <li>Solo admins pueden consultar el audit log</li>
+</ul>
+
+<h2>Variables de Entorno</h2>
+<ul>
+    <li>Archivo <code>.env</code> con credenciales de Supabase</li>
+    <li><strong>NUNCA</strong> subir a GitHub</li>
+    <li>Incluir en <code>.gitignore</code></li>
+</ul>
+
+<div class="alert alert-danger">
+    <strong>⚠️ ADVERTENCIA DE SEGURIDAD:</strong> Nunca compartir credenciales de Supabase en chats, correos o repositorios públicos. Rotar inmediatamente si se exponen.
+</div>
+
+<!-- SECCIÓN 8 -->
+<h1 id="seccion8">8. Reportes y Visualizaciones</h1>
+
+<h2>Para Socios</h2>
+<ul>
+    <li>Gráfico de evolución de ahorros (línea)</li>
+    <li>Historial de préstamos (barras)</li>
+    <li>Multas pagadas (pie)</li>
+    <li>Próximos pagos (tabla)</li>
+</ul>
+
+<h2>Para Admins</h2>
+<ul>
+    <li>Dashboard con métricas en tiempo real</li>
+    <li>Reportes PDF/Excel exportables</li>
+    <li>Estadísticas por día/semana/mes</li>
+    <li>Análisis de morosidad</li>
+</ul>
+
+<h2>Librerías</h2>
+<ul>
+    <li><strong>PDF:</strong> jsPDF</li>
+    <li><strong>Excel:</strong> SheetJS (xlsx)</li>
+    <li><strong>Gráficos:</strong> Chart.js</li>
+</ul>
+
+<!-- SECCIÓN 9 -->
+<h1 id="seccion9">9. Automatizaciones</h1>
+
+<h2>Multa por Inasistencia</h2>
+<ul>
+    <li><strong>Trigger:</strong> Lunes 12:00 PM</li>
+    <li><strong>Condición:</strong> Socio no escaneó QR ese día</li>
+    <li><strong>Acción:</strong> Crear multa de S/. 10 automáticamente</li>
+</ul>
+
+<h2>Alerta de Préstamo por Vencer</h2>
+<ul>
+    <li><strong>Trigger:</strong> 2 días antes del vencimiento</li>
+    <li><strong>Acción:</strong> Enviar notificación in-app al socio</li>
+</ul>
+
+<h2>Cálculo de Saldo Pendiente</h2>
+<ul>
+    <li><strong>Trigger:</strong> Cada pago registrado</li>
+    <li><strong>Acción:</strong> Actualizar saldo pendiente y estado del préstamo</li>
+</ul>
+
+<!-- SECCIÓN 10 -->
+<h1 id="seccion10">10. Estructura de Archivos del Proyecto</h1>
+
+<pre><code>banco-comunal/
+├── public/
+│   ├── index.html (Login)
+│   ├── admin/
+│   │   ├── dashboard.html
+│   │   ├── socios.html
+│   │   ├── prestamos.html
+│   │   ├── ahorros.html
+│   │   ├── multas.html
+│   │   ├── asistencia.html
+│   │   ├── reportes.html
+│   │   ├── cierre-ciclo.html
+│   │   └── audit-log.html
+│   └── socio/
+│       ├── dashboard.html
+│       ├── estado-cuenta.html
+│       ├── historial.html
+│       └── notificaciones.html
+├── css/
+│   ├── styles.css
+│   └── dark-mode.css
+├── js/
+│   ├── supabase-client.js
+│   ├── auth.js
+│   ├── utils.js
+│   ├── admin/
+│   │   ├── dashboard.js
+│   │   ├── socios.js
+│   │   ├── prestamos.js
+│   │   ├── ahorros.js
+│   │   ├── multas.js
+│   │   ├── asistencia.js
+│   │   ├── reportes.js
+│   │   └── cierre-ciclo.js
+│   └── socio/
+│       ├── dashboard.js
+│       ├── estado-cuenta.js
+│       └── historial.js
+├── assets/
+│   └── qr-codes/
+├── .env
+├── .gitignore
+└── README.md</code></pre>
+
+<!-- SECCIÓN 11 -->
+<h1 id="seccion11">11. Fases de Desarrollo</h1>
+
+<h2>Fase 1: Base de Datos ✅</h2>
+<ul>
+    <li>Diseño de esquema SQL</li>
+    <li>Creación de tablas y relaciones</li>
+    <li>Configuración de RLS</li>
+    <li>Triggers y funciones</li>
+    <li>Seed data (59 socios + 3 admins)</li>
+</ul>
+
+<h2>Fase 2: Frontend - Autenticación ⏳</h2>
+<ul>
+    <li>Página de login con DNI</li>
+    <li>Conexión con Supabase Auth</li>
+    <li>Redirección según rol (admin/socio)</li>
+    <li>Cambio de contraseña en primer login</li>
+</ul>
+
+<h2>Fase 3: Frontend - Panel Admin ⏳</h2>
+<ul>
+    <li>Dashboard con métricas</li>
+    <li>CRUD de socios</li>
+    <li>Registro de ahorros</li>
+    <li>Gestión de préstamos</li>
+    <li>Módulo de multas</li>
+    <li>Escaneo de QR para asistencia</li>
+    <li>Reportes PDF/Excel</li>
+    <li>Cierre de ciclo</li>
+</ul>
+
+<h2>Fase 4: Frontend - Panel Socio ⏳</h2>
+<ul>
+    <li>Dashboard personal</li>
+    <li>Estado de cuenta con gráficos</li>
+    <li>Historial completo</li>
+    <li>Notificaciones in-app</li>
+</ul>
+
+<h2>Fase 5: Despliegue ⏳</h2>
+<ul>
+    <li>Configuración de Vercel</li>
+    <li>Variables de entorno</li>
+    <li>Pruebas de seguridad</li>
+    <li>Manual de usuario</li>
+</ul>
+
+<!-- SECCIÓN 12 -->
+<h1 id="seccion12">12. Consideraciones de Riesgo</h1>
+
+<h2>Riesgo de Selección Adversa</h2>
+<ul>
+    <li><strong>Problema:</strong> Socios eligen tasa de interés (10% o 15%)</li>
+    <li><strong>Impacto:</strong> Todos elegirán 10%, reduciendo rendimiento del pozo</li>
+    <li><strong>Mitigación:</strong> Documentado, pero se respeta decisión de directiva</li>
+</ul>
+
+<h2>Conflicto de Agencia</h2>
+<ul>
+    <li><strong>Problema:</strong> Admins también son socios y pueden pedir préstamos</li>
+    <li><strong>Mitigación:</strong> Requieren aprobación física de los 3 admins</li>
+</ul>
+
+<h2>Seguridad de Credenciales</h2>
+<ul>
+    <li><strong>Riesgo:</strong> Exposición de credenciales de Supabase</li>
+    <li><strong>Mitigación:</strong> Uso de <code>.env</code>, rotación de claves, RLS estricto</li>
+</ul>
+
+<!-- SECCIÓN 13 -->
+<h1 id="seccion13">13. Checklist de Implementación</h1>
+
+<ul class="checklist">
+    <li>Crear proyecto en Supabase</li>
+    <li>Ejecutar scripts SQL de creación de tablas</li>
+    <li>Configurar RLS y triggers</li>
+    <li>Crear usuarios en Supabase Auth (3 admins + 59 socios)</li>
+    <li>Crear proyecto en Vercel</li>
+    <li>Configurar variables de entorno</li>
+    <li>Desarrollar frontend por módulos</li>
+    <li>Probar autenticación y permisos</li>
+    <li>Probar flujo completo (ahorro → préstamo → pago → cierre)</li>
+    <li>Generar reportes de prueba</li>
+    <li>Desplegar en Vercel</li>
+    <li>Capacitar a directiva</li>
+    <li>Entregar manuales</li>
+</ul>
+
+<div class="footer">
+    <p><strong>Banco Comunal - Documento de Especificaciones Técnicas v1.0</strong></p>
+    <p>Generado el 21 de diciembre de 2026 | Documento Confidencial</p>
+    <p style="margin-top: 10px; font-size: 11px; color: #aaa;">
+        Este documento es la referencia oficial para el desarrollo del sistema. 
+        Cualquier cambio en las reglas de negocio debe actualizarse aquí antes de modificar el código.
+    </p>
+</div>
+
+</div>
+
+<script>
+    // Suavizar scroll para enlaces de la tabla de contenidos
+    document.querySelectorAll('.toc a').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        });
+    });
+    
+    // Mensaje en consola
+    console.log('%c📄 Banco Comunal - Documento de Especificaciones', 'color: #0066cc; font-size: 16px; font-weight: bold;');
+    console.log('%cPara descargar como PDF: Ctrl+P (o Cmd+P en Mac) → Guardar como PDF', 'color: #666; font-size: 12px;');
+</script>
+
+</body>
+</html>

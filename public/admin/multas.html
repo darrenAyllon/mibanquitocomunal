@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multas | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/ahorros.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
+        </div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="userProfileBtn">
+                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
+            </div>
+            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <aside class="dash-sidebar" id="dashSidebar">
+        <div class="sidebar-section-title">Principal</div>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span></a>
+        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
+        <div class="sidebar-section-title">Créditos</div>
+        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
+        <a href="multas.html" class="nav-item active"><span class="nav-icon">⚠️</span><span>Multas</span></a>
+        <div class="sidebar-section-title">Operación</div>
+        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
+        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
+        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
+        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dash-main">
+        <div class="ahorros-banner">
+            <div class="banner-info">
+                <h1 class="banner-title">⚠️ Módulo de Penalizaciones</h1>
+                <p class="banner-subtitle">Multas por tardanza, inasistencia e inacción (Reglas N°1 y N°2 del manual)</p>
+            </div>
+            <div class="banner-stats">
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiPendCount">0</span><span class="banner-stat-label">Pendientes</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiPendMonto">S/ 0</span><span class="banner-stat-label">Por Cobrar</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="kpiPagadas">S/ 0</span><span class="banner-stat-label">Pagadas</span></div>
+            </div>
+        </div>
+
+        <div class="quick-actions-bar">
+            <button class="action-btn-primary" id="btnAplicarMulta"><span class="action-icon">⚠️</span><span>Aplicar Multa Manual</span></button>
+        </div>
+
+        <div class="filter-bar">
+            <div class="filter-pills">
+                <button class="pill active" data-filter="pendiente">Pendientes <span class="pill-count" id="countPend">0</span></button>
+                <button class="pill" data-filter="pagada">Pagadas <span class="pill-count" id="countPag">0</span></button>
+                <button class="pill" data-filter="todas">Todas <span class="pill-count" id="countAll">0</span></button>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Socio</th><th>Concepto</th><th>Monto</th><th>Fecha</th><th>Semana</th><th>Aplicada por</th><th>Estado</th><th>Acción</th></tr></thead>
+                    <tbody id="tbodyMultas"><tr><td colspan="8" class="empty-state">Cargando multas...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
+        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
+        <a href="multas.html" class="bottom-item active"><span class="bottom-icon">⚠️</span><span>Multas</span></a>
+        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
+    </nav>
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
+        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
+        <a href="prestamos.html" class="sheet-item"><span>🏦</span> Préstamos</a>
+        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
+        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
+        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
+        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+    </div>
+
+    <div class="modal-backdrop" id="modalMulta">
+        <div class="modal-card">
+            <div class="modal-header"><h2>⚠️ Aplicar Multa Manual</h2><button class="modal-close" id="closeModalMulta">✕</button></div>
+            <div class="modal-body">
+                <form id="formMulta">
+                    <div class="form-group"><label>Socio *</label><select id="multaSocio" required><option value="">— Seleccionar —</option></select></div>
+                    <div class="form-group"><label>Tipo de Multa *</label>
+                        <select id="multaTipo" required>
+                            <option value="Tardanza Ahorro">Tardanza Ahorro (S/ 5)</option>
+                            <option value="No Ahorrar">No Ahorrar (S/ 10)</option>
+                            <option value="Inasistencia">Inasistencia (S/ 5)</option>
+                            <option value="Mora Préstamo">Mora Préstamo</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Monto (S/) *</label><input type="number" id="multaMonto" min="1" step="0.01" required></div>
+                    <div class="form-group"><label>Observaciones</label><textarea id="multaObs" rows="2"></textarea></div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" id="cancelModalMulta">Cancelar</button>
+                        <button type="submit" class="btn-danger" id="saveMultaBtn">Aplicar Multa</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
+    <script src="../js/admin/multas.js"></script>
+</body>
+</html>

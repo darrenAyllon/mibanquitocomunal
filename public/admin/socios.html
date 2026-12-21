@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Socios | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
+        </div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="userProfileBtn">
+                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
+            </div>
+            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <aside class="dash-sidebar" id="dashSidebar">
+        <div class="sidebar-section-title">Principal</div>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+        <a href="socios.html" class="nav-item active"><span class="nav-icon">👥</span><span>Socios</span><span class="nav-badge" id="badgeSocios">0</span></a>
+        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
+        <div class="sidebar-section-title">Créditos</div>
+        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
+        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span></a>
+        <div class="sidebar-section-title">Operación</div>
+        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
+        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
+        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
+        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dash-main">
+        <div class="module-header">
+            <div><h1 class="module-title">👥 Gestión de Socios</h1><p class="module-subtitle">Administra los socios del banco comunal</p></div>
+            <button class="btn-primary" id="btnNuevoSocio">+ Nuevo Socio</button>
+        </div>
+
+        <div class="filter-bar">
+            <div class="search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Buscar por nombre, DNI o celular...">
+            </div>
+            <div class="filter-pills">
+                <button class="pill active" data-filter="todos">Todos <span class="pill-count" id="countTodos">0</span></button>
+                <button class="pill" data-filter="activo">Activos <span class="pill-count" id="countActivos">0</span></button>
+                <button class="pill" data-filter="congelado">Congelados <span class="pill-count" id="countCongelados">0</span></button>
+                <button class="pill" data-filter="admin">Directiva <span class="pill-count" id="countAdmin">0</span></button>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="table-responsive">
+                <table class="data-table"><thead><tr><th>DNI</th><th>Nombre Completo</th><th>Celular</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+                <tbody id="tbodySocios"><tr><td colspan="6" class="empty-state">Cargando socios...</td></tr></tbody></table>
+            </div>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-mini"><div class="stat-mini-value" id="statTotal">0</div><div class="stat-mini-label">Total Socios</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statActivos">0</div><div class="stat-mini-label">Activos</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statCongelados">0</div><div class="stat-mini-label">Congelados</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statAdmin">0</div><div class="stat-mini-label">Directiva</div></div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
+        <a href="socios.html" class="bottom-item active"><span class="bottom-icon">👥</span><span>Socios</span></a>
+        <a href="prestamos.html" class="bottom-item"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
+        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
+    </nav>
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
+        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
+        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
+        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
+        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
+        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
+        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+    </div>
+
+    <div class="modal-backdrop" id="modalSocio">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2 id="modalSocioTitle">➕ Nuevo Socio</h2><button class="modal-close" id="closeModalSocio">✕</button></div>
+            <div class="modal-body">
+                <form id="formSocio">
+                    <input type="hidden" id="socioId">
+                    <div class="form-grid">
+                        <div class="form-group"><label>Nombres *</label><input type="text" id="socioNombres" required placeholder="Nombres del socio"></div>
+                        <div class="form-group"><label>Apellidos *</label><input type="text" id="socioApellidos" required placeholder="Apellidos del socio"></div>
+                        <div class="form-group"><label>DNI *</label><input type="text" id="socioDni" maxlength="8" pattern="[0-9]{8}" required placeholder="8 dígitos" inputmode="numeric"></div>
+                        <div class="form-group"><label>Celular</label><input type="tel" id="socioCelular" maxlength="9" placeholder="9 dígitos" inputmode="numeric"></div>
+                        <div class="form-group full-width"><label>Dirección</label><input type="text" id="socioDireccion" placeholder="Calle, número, distrito..."></div>
+                        <div class="form-group"><label>Fecha Nacimiento</label><input type="date" id="socioFechaNac"></div>
+                        <div class="form-group"><label>Rol</label><select id="socioRol"><option value="socio">Socio</option><option value="admin">Administrador (Directiva)</option></select></div>
+                        <div class="form-group full-width" id="cargoGroup" style="display:none;"><label>Cargo (solo directiva)</label><select id="socioCargo"><option value="">— Sin cargo —</option><option value="presidente">Presidente(a)</option><option value="fiscal">Fiscal</option><option value="tesorera">Tesorera</option></select></div>
+                    </div>
+                    <div class="info-box" id="infoAuthBox" style="display:none;">
+                        <strong>🔑 Credenciales:</strong>
+                        <p>Pass temporal: <code>12345678</code></p>
+                        <p>Email: <code id="previewEmail">DNI@banco.comunal.local</code></p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" id="cancelModalSocio">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="saveSocioBtn">Guardar Socio</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalDetalle">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2>👤 Detalle del Socio</h2><button class="modal-close" id="closeModalDetalle">✕</button></div>
+            <div class="modal-body" id="detalleBody"></div>
+        </div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
+    <script src="../js/admin/socios.js"></script>
+</body>
+</html>

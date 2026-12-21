@@ -1,0 +1,249 @@
+/* ============================================
+   DARK MODE - MODALES Y ELEMENTOS NUEVOS
+   ============================================ */
+
+/* Modales en dark mode */
+body.dark-mode .modal-content,
+body.dark-mode .modal-overlay {
+    background: var(--card-bg, #1e293b);
+    color: var(--text-main, #f1f5f9);
+}
+
+body.dark-mode .modal-header {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+    color: #ffffff;
+}
+
+body.dark-mode .modal-body {
+    background: var(--card-bg, #1e293b);
+    color: var(--text-main, #f1f5f9);
+}
+
+body.dark-mode .modal-footer {
+    background: var(--bg-page, #0f172a);
+    border-top: 1px solid var(--border, #334155);
+}
+
+/* Inputs y selects en dark mode */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background: var(--bg-page, #0f172a);
+    color: var(--text-main, #f1f5f9);
+    border: 1px solid var(--border, #334155);
+}
+
+body.dark-mode input:focus,
+body.dark-mode select:focus,
+body.dark-mode textarea:focus {
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+/* Detalle grid en dark mode */
+body.dark-mode .detalle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+body.dark-mode .detalle-item {
+    background: var(--bg-page, #0f172a);
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border, #334155);
+}
+
+body.dark-mode .detalle-label {
+    font-size: 0.7rem;
+    color: var(--text-muted, #94a3b8);
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+body.dark-mode .detalle-value {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-main, #f1f5f9);
+}
+
+/* Resumen de crédito en dark mode */
+body.dark-mode .resumen-credito,
+body.dark-mode .info-box,
+body.dark-mode .preview-panel {
+    background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 100%);
+    border-left: 4px solid #60a5fa;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(30, 58, 95, 0.3);
+}
+
+body.dark-mode .resumen-credito strong,
+body.dark-mode .info-box strong {
+    color: #93c5fd;
+    font-weight: 700;
+}
+
+body.dark-mode .resumen-credito code,
+body.dark-mode .info-box code {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    border: 1px solid rgba(147, 197, 253, 0.3);
+}
+
+/* Loan head en dark mode */
+body.dark-mode .loan-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--border, #334155);
+    margin-bottom: 16px;
+}
+
+body.dark-mode .loan-head-name {
+    font-size: 1.2rem;
+    font-weight: 800;
+    color: var(--text-main, #f1f5f9);
+}
+
+body.dark-mode .loan-head-sub {
+    font-size: 0.82rem;
+    color: var(--text-muted, #94a3b8);
+    margin-top: 2px;
+}
+
+/* Badges y status en dark mode */
+body.dark-mode .badge-tipo {
+    background: rgba(96, 165, 250, 0.2);
+    color: #93c5fd;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+body.dark-mode .status-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+body.dark-mode .status-pendiente {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+}
+
+body.dark-mode .status-pagado {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+body.dark-mode .status-exonerada {
+    background: rgba(107, 114, 128, 0.2);
+    color: #9ca3af;
+}
+
+body.dark-mode .status-activo {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+body.dark-mode .status-moratorio {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+}
+
+/* Botones de acción en dark mode */
+body.dark-mode .action-btns {
+    display: flex;
+    gap: 6px;
+}
+
+body.dark-mode .action-btn {
+    background: var(--bg-page, #0f172a);
+    border: 1px solid var(--border, #334155);
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+}
+
+body.dark-mode .action-btn:hover {
+    background: var(--border, #334155);
+    transform: translateY(-2px);
+}
+
+/* Tablas en dark mode */
+body.dark-mode .data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+body.dark-mode .data-table th,
+body.dark-mode .data-table td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border, #334155);
+    color: var(--text-main, #f1f5f9);
+}
+
+body.dark-mode .data-table th {
+    background: var(--bg-page, #0f172a);
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--text-muted, #94a3b8);
+}
+
+body.dark-mode .data-table tr:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+/* Método de pago badges en dark mode */
+body.dark-mode .metodo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+body.dark-mode .metodo-efectivo {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+}
+
+body.dark-mode .metodo-yape {
+    background: rgba(236, 72, 153, 0.2);
+    color: #f9a8d4;
+}
+
+body.dark-mode .metodo-plin {
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+}
+
+body.dark-mode .metodo-transferencia {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    body.dark-mode .detalle-grid {
+        grid-template-columns: 1fr;
+    }
+}

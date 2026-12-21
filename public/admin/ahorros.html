@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro de Ahorros | Banquito Comunal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/dashboard.css">
+    <link rel="stylesheet" href="../css/ahorros.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</head>
+<body class="dashboard-body">
+    <header class="dash-header">
+        <div class="dash-header-left">
+            <button class="menu-toggle" id="menuToggle">☰</button>
+            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
+        </div>
+        <div class="dash-header-right">
+            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
+            <div class="user-info" id="userProfileBtn">
+                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
+                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
+            </div>
+            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
+        </div>
+    </header>
+
+    <aside class="dash-sidebar" id="dashSidebar">
+        <div class="sidebar-section-title">Principal</div>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
+        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span><span class="nav-badge" id="badgeSocios">0</span></a>
+        <a href="ahorros.html" class="nav-item active"><span class="nav-icon">💰</span><span>Ahorros</span></a>
+        <div class="sidebar-section-title">Créditos</div>
+        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
+        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span></a>
+        <div class="sidebar-section-title">Operación</div>
+        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
+        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
+        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
+        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <main class="dash-main">
+        <div class="ahorros-banner">
+            <div class="banner-info">
+                <h1 class="banner-title">💰 Registro de Ahorros</h1>
+                <p class="banner-subtitle"><span id="bannerFecha">—</span> · Semana <strong id="bannerSemana">1</strong> · Ciclo: <strong id="bannerCiclo">—</strong></p>
+            </div>
+            <div class="banner-stats">
+                <div class="banner-stat"><span class="banner-stat-value" id="statRegistrados">0</span><span class="banner-stat-label">Registrados</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="statRecolectado">S/ 0</span><span class="banner-stat-label">Recolectado</span></div>
+                <div class="banner-divider"></div>
+                <div class="banner-stat"><span class="banner-stat-value" id="statPendientes">0</span><span class="banner-stat-label">Pendientes</span></div>
+            </div>
+        </div>
+
+        <div class="content-card week-selector">
+            <div class="week-selector-inner">
+                <button class="cal-nav-btn" id="weekPrev" title="Semana anterior">‹</button>
+                <div class="week-display">Semana <strong id="weekNumber">1</strong><span class="week-dates" id="weekDates">—</span></div>
+                <button class="cal-nav-btn" id="weekNext" title="Semana siguiente">›</button>
+                <input type="range" id="weekSlider" class="week-range" min="1" max="52" value="1">
+            </div>
+        </div>
+
+        <div class="quick-actions-bar">
+            <button class="action-btn-primary" id="btnRegistrarAhorro"><span class="action-icon">➕</span><span>Registrar Ahorro</span></button>
+            <button class="action-btn-secondary" id="btnVerReporte"><span class="action-icon">📊</span><span>Reporte Semanal Detallado</span></button>
+        </div>
+
+        <div class="filter-bar">
+            <div class="search-box">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Buscar socio por nombre o DNI...">
+            </div>
+            <div class="filter-pills">
+                <button class="pill active" data-filter="todos">Todos <span class="pill-count" id="countTodos">0</span></button>
+                <button class="pill" data-filter="pagados">Pagados <span class="pill-count" id="countPagados">0</span></button>
+                <button class="pill" data-filter="pendientes">Pendientes <span class="pill-count" id="countPendientes2">0</span></button>
+                <button class="pill" data-filter="tardanza">Tardanza <span class="pill-count" id="countTardanza">0</span></button>
+            </div>
+        </div>
+
+        <div class="content-card">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead><tr><th>Socio</th><th>DNI</th><th>Monto</th><th>Método</th><th>Fecha / Hora / Admin</th><th>Estado</th><th>Acciones</th></tr></thead>
+                    <tbody id="tbodyAhorros"><tr><td colspan="7" class="empty-state">Cargando registros...</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="stats-row" style="margin-top: 20px;">
+            <div class="stat-mini"><div class="stat-mini-value" id="statTotalSocios">0</div><div class="stat-mini-label">Total Socios</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statPagaron">0</div><div class="stat-mini-label">Pagaron</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statNoPagaron">0</div><div class="stat-mini-label">No Pagaron</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statTardanzas">0</div><div class="stat-mini-label">Tardanzas</div></div>
+            <div class="stat-mini"><div class="stat-mini-value" id="statTotalRecolectado">S/ 0</div><div class="stat-mini-label">Recolectado</div></div>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
+        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
+        <a href="ahorros.html" class="bottom-item active"><span class="bottom-icon">💰</span><span>Ahorros</span></a>
+        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
+    </nav>
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
+        <a href="prestamos.html" class="sheet-item"><span>🏦</span> Préstamos</a>
+        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
+        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
+        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
+        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
+        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+    </div>
+
+    <!-- MODALES (Igual que antes) -->
+    <div class="modal-backdrop" id="modalAhorro">
+        <div class="modal-card modal-large">
+            <div class="modal-header"><h2>➕ Registrar Ahorro</h2><button class="modal-close" id="closeModalAhorro">✕</button></div>
+            <div class="modal-body">
+                <form id="formAhorro">
+                    <div class="form-group">
+                        <label>Socio *</label>
+                        <div class="socio-search">
+                            <span class="socio-search-icon">🔍</span>
+                            <input type="text" id="socioSearch" placeholder="Buscar por nombre o DNI..." autocomplete="off">
+                            <div class="socio-results" id="socioResults"></div>
+                        </div>
+                        <div class="socio-chip" id="socioChip">
+                            <div class="socio-chip-avatar" id="chipAvatar">A</div>
+                            <div class="socio-chip-info"><div class="socio-chip-name" id="chipName">—</div><div class="socio-chip-dni" id="chipDni">—</div></div>
+                            <button type="button" class="socio-chip-remove" id="chipRemove">✕</button>
+                        </div>
+                        <input type="hidden" id="ahorroSocio">
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de la Reunión *</label>
+                        <div class="calendario-container">
+                            <div class="cal-header">
+                                <button type="button" class="cal-nav-btn" id="calPrev">‹</button>
+                                <div class="cal-title" id="calTitle">—</div>
+                                <button type="button" class="cal-nav-btn" id="calNext">›</button>
+                            </div>
+                            <div class="cal-weekdays">
+                                <div class="cal-weekday">Lun</div><div class="cal-weekday">Mar</div><div class="cal-weekday">Mié</div>
+                                <div class="cal-weekday">Jue</div><div class="cal-weekday">Vie</div><div class="cal-weekday">Sáb</div><div class="cal-weekday">Dom</div>
+                            </div>
+                            <div class="cal-grid" id="calGrid"></div>
+                            <div class="cal-resumen" id="calResumen" style="display:none;">
+                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resSemanaMes">—</div><div class="cal-resumen-label">Sem. del Mes</div></div>
+                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resSemanaCiclo">—</div><div class="cal-resumen-label">Sem. del Ciclo</div></div>
+                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resMes">—</div><div class="cal-resumen-label">Mes</div></div>
+                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resAnio">—</div><div class="cal-resumen-label">Año</div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Monto (S/) *</label>
+                        <input type="number" id="ahorroMonto" min="20" step="0.01" required placeholder="Mínimo S/ 20.00">
+                        <small class="field-hint">💡 Mínimo S/ 20.00 · máximo ilimitado (ahorro voluntario)</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Método de Pago *</label>
+                        <select id="ahorroMetodo" required>
+                            <option value="Efectivo">💵 Efectivo</option>
+                            <option value="Yape">📱 Yape</option>
+                            <option value="Plin">📱 Plin</option>
+                            <option value="Transferencia">🏦 Transferencia</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="grupoOperacion" style="display:none;">
+                        <label>Número de Operación *</label>
+                        <input type="text" id="ahorroOperacion" placeholder="Ej: 123456789">
+                    </div>
+                    <div class="form-group">
+                        <label>Aval / Garante (opcional)</label>
+                        <input type="text" id="ahorroAval" placeholder="Nombre del socio que avala">
+                    </div>
+                    <div class="form-group">
+                        <label>Observaciones</label>
+                        <textarea id="ahorroObservaciones" rows="2" placeholder="Notas adicionales (opcional)"></textarea>
+                    </div>
+                    <div class="info-box" id="infoTardanza" style="display:none;">
+                        <strong>⏰ Aviso de Tardanza:</strong>
+                        <p>Es después de las 09:15 AM. Se aplicará multa automática de S/ 5.00 (Regla N°1 del manual).</p>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" id="cancelModalAhorro">Cancelar</button>
+                        <button type="submit" class="btn-primary" id="saveAhorroBtn">Registrar Ahorro</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalDetalleAhorro">
+        <div class="modal-card">
+            <div class="modal-header"><h2>📋 Detalle del Ahorro</h2><button class="modal-close" id="closeModalDetalle">✕</button></div>
+            <div class="modal-body" id="detalleAhorroBody"></div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modalReporte">
+        <div class="modal-card modal-xlarge">
+            <div class="modal-header"><h2>📊 Reporte Semanal Detallado</h2><button class="modal-close" id="closeModalReporte">✕</button></div>
+            <div class="modal-body">
+                <div class="report-week-bar">
+                    <button class="cal-nav-btn" id="repWeekPrev">‹</button>
+                    <div class="report-week-title">Semana <span id="repWeekNum">1</span></div>
+                    <button class="cal-nav-btn" id="repWeekNext">›</button>
+                    <input type="range" id="repWeekSlider" class="week-range" min="1" max="52" value="1">
+                    <button class="btn-small" id="repExportCsv">⬇️ CSV</button>
+                </div>
+                <div id="repKpis" class="stats-row" style="margin-top:0;"></div>
+                <div id="repAhorros" class="report-section"></div>
+                <div id="repMultas" class="report-section"></div>
+                <div id="repDeudas" class="report-section"></div>
+                <div id="repPendientes" class="report-section"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/supabase-client.js"></script>
+    <script src="../js/utils.js"></script>
+    <script src="../js/modal.js"></script>
+    <script src="../js/admin/ahorros.js"></script>
+</body>
+</html>
