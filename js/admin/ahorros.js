@@ -22,9 +22,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.scrollTo(0, 0);
     const client = window.bcClient;
     if (!client) { window.location.href = '../index.html'; return; }
-    const { data: { session } } = await client.auth.getSession();
-    if (!session) { window.location.href = '../index.html'; return; }
-    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', session.user.id).single();
+    const stored = localStorage.getItem('currentUser');
+if (!stored) { window.location.href = '../index.html'; return; }
+const user = JSON.parse(stored);
+    
+    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', user.id).single();
     if (error || !userData || userData.rol !== 'admin') {
         window.modalGlobal.error('Acceso Denegado', 'Solo administradores pueden gestionar ahorros.');
         window.location.href = '../index.html';
@@ -86,7 +88,7 @@ function configurarBottomNav() {
 function configurarLogout() {
     document.getElementById('btnLogout').addEventListener('click', () => {
         window.modalGlobal.confirm('Cerrar Sesión', '¿Cerrar sesión?', async () => {
-            try { await window.bcClient.auth.signOut(); window.location.href = '../index.html'; }
+            try { localStorage.removeItem('currentUser'); window.location.href = '../index.html'; }
             catch (e) { window.modalGlobal.error('Error', e.message); }
         }, 'Cerrar Sesión', 'Cancelar');
     });

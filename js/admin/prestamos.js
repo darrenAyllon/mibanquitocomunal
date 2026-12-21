@@ -44,7 +44,7 @@ async function iniciarModulo() {
     try {
         // 1. Verificar sesión
         const { data: { session } } = await window.bcClient.auth.getSession();
-        if (!session) {
+        if (!stored) {
             console.warn('[PRESTAMOS] Sin sesión, redirigiendo...');
             window.location.href = '../index.html';
             return;

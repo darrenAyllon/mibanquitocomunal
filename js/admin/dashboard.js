@@ -5,20 +5,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const client = window.bcClient;
     if (!client) { window.location.href = '../index.html'; return; }
 
+    // Leer usuario directamente de localStorage (ya verificado en login)
     const stored = localStorage.getItem('currentUser');
     if (!stored) { window.location.href = '../index.html'; return; }
-    const user = JSON.parse(stored);
-
-    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', user.id).single();
-    if (error || !userData || userData.rol !== 'admin') {
-        window.modalGlobal.error('Acceso Denegado', 'Solo administradores pueden acceder a este panel.');
+    
+    try {
+        currentUser = JSON.parse(stored);
+    } catch (e) {
+        localStorage.removeItem('currentUser');
         window.location.href = '../index.html';
         return;
     }
 
-    currentUser = userData;
-    renderUserInfo(userData);
-    actualizarBienvenida(userData);
+    // Verificar rol desde localStorage (sin consultar BD)
+    if (currentUser.rol !== 'admin') {
+        window.location.href = '../socio/dashboard.html';
+        return;
+    }
+
+    renderUserInfo(currentUser);
+    actualizarBienvenida(currentUser);
     inicializarModoOscuro();
     configurarMenuMovil();
     configurarBottomNav();
@@ -151,8 +157,9 @@ async function guardarDatosPerfil() {
         if (!updates.nombres || !updates.apellidos) throw new Error('Nombres y apellidos son obligatorios');
         const { error } = await window.bcClient.from('usuarios').update(updates).eq('id', currentUser.id);
         if (error) throw error;
-        currentUser = { ...currentUser, ...updates };
+        Object.assign(currentUser, updates);
         renderUserInfo(currentUser);
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
         window.modalGlobal.success('Perfil Actualizado', 'Tus datos se han guardado correctamente.');
     } catch (err) { 
         window.modalGlobal.error('Error al Guardar', err.message); 
@@ -178,7 +185,6 @@ async function cambiarPassword() {
     
     btn.disabled = true; btn.textContent = 'Cambiando...';
     try {
-        // Actualizar contraseña en la tabla usuarios directamente
         const { error } = await window.bcClient.from('usuarios').update({ contrasena: nueva }).eq('id', currentUser.id);
         if (error) throw error;
         window.modalGlobal.success('Contraseña Cambiada', 'Tu contraseña se ha actualizado exitosamente.');
@@ -208,6 +214,7 @@ async function subirFotoPerfil(e) {
         if (updateError) throw updateError;
         currentUser.foto_url = publicUrl;
         renderUserInfo(currentUser);
+        localStorage.setItem('currentUser', JSON.stringify(currentUser));
         window.modalGlobal.success('Foto Actualizada', 'Tu foto de perfil se ha actualizado correctamente.');
     } catch (err) { 
         window.modalGlobal.error('Error al Subir', err.message); 

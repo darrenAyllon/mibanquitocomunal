@@ -8,9 +8,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.scrollTo(0, 0);
     const client = window.bcClient;
     if (!client) { window.location.href = '../index.html'; return; }
-    const { data: { session } } = await client.auth.getSession();
-    if (!session) { window.location.href = '../index.html'; return; }
-    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', session.user.id).single();
+    const stored = localStorage.getItem('currentUser');
+if (!stored) { window.location.href = '../index.html'; return; }
+const user = JSON.parse(stored);
+    
+    const { data: userData, error } = await client.from('usuarios').select('*').eq('id', user.id).single();
     if (error || !userData || userData.rol !== 'admin') { 
         window.modalGlobal.error('Acceso Denegado', 'Solo administradores pueden acceder.'); 
         window.location.href = '../index.html'; 
@@ -59,7 +61,7 @@ function configurarLogout() {
             'Cerrar Sesión',
             '¿Estás seguro de que deseas cerrar sesión?',
             async () => {
-                try { await window.bcClient.auth.signOut(); window.location.href = '../index.html'; } 
+                try { localStorage.removeItem('currentUser'); window.location.href = '../index.html'; } 
                 catch (err) { window.modalGlobal.error('Error', 'No se pudo cerrar sesión: ' + err.message); }
             },
             'Cerrar Sesión',

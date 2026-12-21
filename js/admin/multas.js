@@ -39,10 +39,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function iniciarModulo() {
     try {
         const { data: { session } } = await window.bcClient.auth.getSession();
-        if (!session) {
-            window.location.href = '../index.html';
-            return;
-        }
+        
         State.currentUser = session.user;
         console.log('✅ [MULTAS] Sesión:', session.user.email);
         
