@@ -1,4 +1,4 @@
-// js/supabase-client.js — Cliente fetch directo COMPLETO (todos los operadores)
+// js/supabase-client.js — Cliente fetch directo (soporta claves sb_publishable_)
 const SUPABASE_URL = 'https://egodbeftzzwfszeowzze.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
 
@@ -8,7 +8,6 @@ const _headers = {
   'Content-Type': 'application/json'
 };
 
-// Builder encadenable para SELECT con filtros
 function makeSelect(table) {
   const params = [];
   let selectCols = '*';
@@ -46,7 +45,6 @@ function makeSelect(table) {
       if (!res.ok) return { data: null, error: { message: `Error ${res.status}`, details: JSON.stringify(data) } };
       return { data: data[0] || null, error: null };
     },
-    // Se ejecuta cuando haces "await" sobre la cadena
     then(resolve, reject) {
       const url = buildUrl(table, selectCols, params, orderStr, limitStr);
       return fetch(url, { headers: _headers })
@@ -156,4 +154,4 @@ const bcClient = {
 };
 
 window.bcClient = bcClient;
-console.log('✅ Supabase conectado (fetch directo v2 - operadores completos)');
+console.log('✅ Supabase conectado (fetch directo)');
