@@ -1,12 +1,15 @@
-// js/auth.js - Sistema de Login por DNI (Tabla usuarios)
+// js/auth.js - Login con DNI y contraseña
 
 document.addEventListener('DOMContentLoaded', () => {
-    const form = document.getElementById('loginForm'); // Asegúrate que tu form tenga id="loginForm"
-    const dniInput = document.getElementById('dni');   // Asegúrate que tu input DNI tenga id="dni"
-    const passInput = document.getElementById('password'); // Asegúrate que tu input password tenga id="password"
-    const errorMsg = document.getElementById('errorMsg'); // Elemento donde mostrar errores
+    const form = document.getElementById('loginForm');
+    const dniInput = document.getElementById('dni');
+    const passInput = document.getElementById('password');
+    const errorMsg = document.getElementById('errorMsg');
 
-    if (!form) return;
+    if (!form) {
+        console.error('❌ No se encontró el formulario #loginForm');
+        return;
+    }
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -14,32 +17,43 @@ document.addEventListener('DOMContentLoaded', () => {
         const dni = dniInput.value.trim();
         const password = passInput.value.trim();
 
+        console.log('🔍 Intentando login con DNI:', dni);
+
         if (!dni || !password) {
             showError('Por favor completa todos los campos');
             return;
         }
 
         try {
-            // Buscar usuario por DNI en la tabla public.usuarios
+            // Buscar usuario por DNI
             const { data: user, error } = await window.bcClient
                 .from('usuarios')
                 .select('*')
                 .eq('dni', dni)
                 .single();
 
+            console.log('📦 Respuesta de Supabase:', { user, error });
+
             if (error || !user) {
+                console.error('❌ Usuario no encontrado:', error);
                 showError('DNI o contraseña incorrectos. Verifica tus datos.');
                 return;
             }
 
-            // Verificar contraseña 
-            // NOTA: Si tus contraseñas están en texto plano en la BD:
-            if (user.contrasena !== password && user.password !== password) {
+            console.log('✅ Usuario encontrado:', user.nombres);
+            console.log('🔑 Contraseña en BD:', user.contrasena);
+            console.log('🔑 Contraseña ingresada:', password);
+
+            // Verificar contraseña
+            if (user.contrasena !== password) {
+                console.error('❌ Contraseña no coincide');
                 showError('DNI o contraseña incorrectos. Verifica tus datos.');
                 return;
             }
 
-            // Login exitoso - Guardar sesión
+            console.log('✅ Login exitoso. Redirigiendo...');
+            
+            // Guardar sesión
             localStorage.setItem('currentUser', JSON.stringify(user));
             
             // Redirigir según rol
@@ -50,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
         } catch (err) {
-            console.error('Error de login:', err);
+            console.error('❌ Error inesperado:', err);
             showError('Error de conexión. Intenta nuevamente.');
         }
     });
