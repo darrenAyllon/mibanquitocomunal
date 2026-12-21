@@ -128,6 +128,28 @@ const bcClient = {
 window.bcClient = bcClient;
 console.log('✅ Supabase conectado (fetch directo)');
 
+// ===== INYECCIÓN AUTOMÁTICA DEL SISTEMA DE DISEÑO =====
+(function injectDesignSystem(){
+  if(window.__DS_INJECTED) return; window.__DS_INJECTED = true;
+  const path = window.location.pathname;
+  const base = path.includes('/admin/') ? '../' : (path.includes('/socio/') ? '../' : './');
+  // Fuente Inter
+  if(!document.getElementById('fontInter')){
+    const f=document.createElement('link');f.id='fontInter';f.rel='stylesheet';
+    f.href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap';
+    document.head.appendChild(f);
+  }
+  // CSS maestro
+  if(!document.getElementById('redesignCss')){
+    const l=document.createElement('link');l.id='redesignCss';l.rel='stylesheet';
+    l.href=base+'css/redesign.css';document.head.appendChild(l);
+  }
+  // Dark por defecto la primera vez
+  if(!localStorage.getItem('bc_theme')){localStorage.setItem('bc_theme','dark');document.body.classList.add('dark-mode');}
+  else if(localStorage.getItem('bc_theme')==='dark'){document.body.classList.add('dark-mode');}
+})();
+
+
 // ============================================
 // ⭐ AUTO-INYECCIÓN: agrega mobile.css + mobile-nav.js automáticamente
 // ============================================

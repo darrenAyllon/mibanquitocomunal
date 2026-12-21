@@ -1,644 +1,219 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard - Banquito Comunal</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>
-:root{
-  --bg:#0b0b14;
-  --bg-2:#12121f;
-  --card:#1a1a2e;
-  --card-2:#222240;
-  --border:#2a2a45;
-  --text:#ffffff;
-  --muted:#a0a0c0;
-  --primary:#d946ef;
-  --primary-2:#8b5cf6;
-  --accent:#ec4899;
-  --success:#10b981;
-  --warning:#f59e0b;
-  --danger:#ef4444;
-  --grad:linear-gradient(135deg,#d946ef 0%,#8b5cf6 100%);
-}
-body.dark{
-  --bg:#05050a; --bg-2:#0a0a14; --card:#0f0f1e; --card-2:#15152a;
-  --border:#1e1e3a; --text:#ffffff; --muted:#8888aa;
-}
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',sans-serif}
-body{background:var(--bg);color:var(--text);min-height:100vh;display:flex}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Banquito Comunal</title>
+    <link rel="stylesheet" href="../css/styles.css">
+    <style>
+        /* Layout Dashboard */
+        .app-layout { display: flex; min-height: 100vh; }
+        
+        /* Sidebar Elegante */
+        .sidebar {
+            width: 260px; background: var(--bg-sidebar); color: white;
+            display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 50;
+            transition: all 0.3s ease;
+        }
+        .sidebar-brand {
+            padding: 24px; display: flex; align-items: center; gap: 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .sidebar-brand .logo { font-size: 24px; }
+        .sidebar-brand h2 { font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
+        .sidebar-brand span { font-size: 0.7rem; opacity: 0.6; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .nav-menu { flex: 1; padding: 16px 12px; overflow-y: auto; }
+        .nav-section { font-size: 0.7rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700; padding: 16px 12px 8px; letter-spacing: 1px; }
+        .nav-item {
+            display: flex; align-items: center; gap: 12px; padding: 12px 16px;
+            border-radius: 10px; color: rgba(255,255,255,0.7); text-decoration: none;
+            font-size: 0.9rem; font-weight: 500; transition: all 0.2s; margin-bottom: 4px;
+        }
+        .nav-item:hover { background: rgba(255,255,255,0.1); color: white; }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4); }
+        .nav-item .icon { font-size: 1.2rem; width: 24px; text-align: center; }
+        
+        .sidebar-footer { padding: 16px; border-top: 1px solid rgba(255,255,255,0.1); }
+        .btn-logout {
+            width: 100%; background: rgba(239, 68, 68, 0.1); color: #FCA5A5; border: 1px solid rgba(239, 68, 68, 0.2);
+            padding: 12px; border-radius: 10px; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+            display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-logout:hover { background: var(--danger); color: white; border-color: var(--danger); }
 
-/* ===== SIDEBAR ===== */
-.sidebar{
-  width:260px;background:var(--bg-2);border-right:1px solid var(--border);
-  padding:24px 16px;display:flex;flex-direction:column;position:fixed;
-  height:100vh;overflow-y:auto;z-index:100;
-}
-.logo-box{
-  display:flex;align-items:center;gap:12px;padding:0 12px 24px;
-  border-bottom:1px solid var(--border);margin-bottom:20px;
-}
-.logo-circle{
-  width:42px;height:42px;border-radius:50%;
-  background:var(--grad);display:flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:1.2rem;color:#fff;
-}
-.logo-text{font-weight:700;font-size:.95rem;letter-spacing:.5px}
-.logo-sub{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
-.nav-section{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:1px;padding:16px 12px 8px;font-weight:600}
-.nav-item{
-  display:flex;align-items:center;gap:12px;padding:11px 14px;
-  border-radius:10px;color:var(--muted);text-decoration:none;
-  font-size:.9rem;font-weight:500;transition:.2s;margin-bottom:2px;
-}
-.nav-item:hover{background:var(--card);color:var(--text)}
-.nav-item.active{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(217,70,239,.35)}
-.nav-item .ic{font-size:1.1rem;width:20px;text-align:center}
-.sidebar-footer{margin-top:auto;padding-top:16px;border-top:1px solid var(--border)}
-.btn-logout{
-  width:100%;background:var(--danger);color:#fff;border:none;
-  padding:11px;border-radius:10px;cursor:pointer;font-weight:600;font-size:.9rem;
-  display:flex;align-items:center;justify-content:center;gap:8px;
-}
-.btn-logout:hover{opacity:.9}
+        /* Main Content */
+        .main-content { margin-left: 260px; flex: 1; padding: 32px; background: var(--bg-body); }
+        
+        /* Topbar */
+        .topbar {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 32px; background: var(--bg-card); padding: 16px 24px;
+            border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+        }
+        .page-title h1 { font-size: 1.5rem; color: var(--text-main); }
+        .page-title p { font-size: 0.9rem; color: var(--text-muted); margin-top: 4px; }
+        
+        .user-profile { display: flex; align-items: center; gap: 16px; }
+        .theme-toggle {
+            background: var(--bg-body); border: 1px solid var(--border); width: 40px; height: 40px;
+            border-radius: 50%; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center;
+            transition: 0.2s;
+        }
+        .theme-toggle:hover { background: var(--primary-light); border-color: var(--primary); }
+        
+        .profile-chip {
+            display: flex; align-items: center; gap: 12px; background: var(--bg-body);
+            padding: 6px 16px 6px 6px; border-radius: 999px; border: 1px solid var(--border);
+        }
+        .avatar {
+            width: 36px; height: 36px; background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            color: white; font-weight: 700; font-size: 0.9rem;
+        }
+        .profile-info { display: flex; flex-direction: column; }
+        .profile-name { font-size: 0.85rem; font-weight: 700; color: var(--text-main); }
+        .profile-role { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; }
 
-/* ===== MAIN ===== */
-.main{margin-left:260px;flex:1;padding:24px 32px;min-height:100vh}
-.topbar{
-  display:flex;justify-content:space-between;align-items:center;
-  margin-bottom:28px;gap:16px;flex-wrap:wrap;
-}
-.page-title{font-size:1.6rem;font-weight:800}
-.page-title span{background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.search-box{
-  background:var(--card);border:1px solid var(--border);border-radius:12px;
-  padding:10px 16px;display:flex;align-items:center;gap:8px;min-width:260px;
-}
-.search-box input{background:none;border:none;color:var(--text);outline:none;font-size:.9rem;width:100%}
-.topbar-right{display:flex;align-items:center;gap:12px}
-.icon-btn{
-  background:var(--card);border:1px solid var(--border);color:var(--text);
-  width:42px;height:42px;border-radius:12px;cursor:pointer;font-size:1.1rem;
-  display:flex;align-items:center;justify-content:center;transition:.2s;
-}
-.icon-btn:hover{background:var(--card-2)}
-.user-chip{
-  display:flex;align-items:center;gap:10px;background:var(--card);
-  border:1px solid var(--border);padding:6px 14px 6px 6px;border-radius:30px;cursor:pointer;
-}
-.user-avatar{
-  width:32px;height:32px;border-radius:50%;background:var(--grad);
-  display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.9rem;
-}
-.user-name{font-size:.85rem;font-weight:600}
-.user-role{font-size:.7rem;color:var(--muted)}
+        /* Grid de Métricas */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .metric-card {
+            background: var(--bg-card); padding: 24px; border-radius: var(--radius-lg);
+            border: 1px solid var(--border); box-shadow: var(--shadow-sm); position: relative; overflow: hidden;
+        }
+        .metric-card::after {
+            content: ''; position: absolute; top: 0; right: 0; width: 100px; height: 100px;
+            background: radial-gradient(circle, rgba(139,92,246,0.1) 0%, transparent 70%); border-radius: 50%; transform: translate(30%, -30%);
+        }
+        .metric-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+        .metric-title { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .metric-icon { 
+            width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;
+        }
+        .icon-purple { background: rgba(139, 92, 246, 0.1); color: var(--primary); }
+        .icon-pink { background: rgba(236, 72, 153, 0.1); color: var(--accent); }
+        .icon-green { background: rgba(16, 185, 129, 0.1); color: var(--success); }
+        .icon-orange { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        
+        .metric-value { font-size: 2rem; font-weight: 800; color: var(--text-main); margin-bottom: 4px; }
+        .metric-sub { font-size: 0.8rem; color: var(--text-muted); }
 
-/* ===== WELCOME BANNER ===== */
-.welcome{
-  background:var(--grad);border-radius:20px;padding:28px 32px;
-  margin-bottom:28px;position:relative;overflow:hidden;color:#fff;
-}
-.welcome::before{
-  content:'';position:absolute;top:-50%;right:-20%;width:300px;height:300px;
-  background:rgba(255,255,255,.1);border-radius:50%;
-}
-.welcome h2{font-size:1.5rem;font-weight:800;margin-bottom:6px;position:relative}
-.welcome p{opacity:.95;font-size:.95rem;position:relative}
-.welcome-stats{
-  display:flex;gap:24px;margin-top:20px;position:relative;flex-wrap:wrap;
-}
-.welcome-stat{
-  background:rgba(255,255,255,.15);backdrop-filter:blur(10px);
-  padding:14px 20px;border-radius:14px;min-width:120px;
-}
-.welcome-stat .num{font-size:1.4rem;font-weight:800}
-.welcome-stat .lbl{font-size:.7rem;opacity:.85;text-transform:uppercase;letter-spacing:.5px}
-
-/* ===== METRICS GRID ===== */
-.metrics{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
-  gap:18px;margin-bottom:28px;
-}
-.metric{
-  background:var(--card);border:1px solid var(--border);border-radius:18px;
-  padding:22px;position:relative;overflow:hidden;transition:.3s;
-}
-.metric:hover{transform:translateY(-3px);border-color:var(--primary)}
-.metric .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
-.metric .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;font-weight:600;letter-spacing:.5px}
-.metric .ic-box{
-  width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-  font-size:1.2rem;
-}
-.ic-box.purple{background:rgba(139,92,246,.2);color:#a78bfa}
-.ic-box.pink{background:rgba(236,72,153,.2);color:#f472b6}
-.ic-box.green{background:rgba(16,185,129,.2);color:#34d399}
-.ic-box.orange{background:rgba(245,158,11,.2);color:#fbbf24}
-.metric .val{font-size:1.9rem;font-weight:800;margin-bottom:4px}
-.metric .sub{font-size:.78rem;color:var(--muted)}
-.metric .sub.up{color:var(--success)}
-.metric .sub.down{color:var(--danger)}
-
-/* ===== CHARTS GRID ===== */
-.charts{
-  display:grid;grid-template-columns:2fr 1fr;gap:18px;margin-bottom:28px;
-}
-.chart-card{
-  background:var(--card);border:1px solid var(--border);border-radius:18px;
-  padding:22px;
-}
-.chart-card h3{font-size:1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
-.chart-card h3::before{content:'';width:4px;height:18px;background:var(--grad);border-radius:2px}
-.chart-wrap{position:relative;height:260px}
-
-/* ===== TABLE ===== */
-.table-card{
-  background:var(--card);border:1px solid var(--border);border-radius:18px;
-  padding:22px;overflow:hidden;
-}
-.table-card h3{font-size:1rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:8px}
-.table-card h3::before{content:'';width:4px;height:18px;background:var(--grad);border-radius:2px}
-table{width:100%;border-collapse:collapse}
-th{
-  text-align:left;padding:12px 14px;font-size:.72rem;color:var(--muted);
-  text-transform:uppercase;font-weight:600;letter-spacing:.5px;
-  border-bottom:1px solid var(--border);
-}
-td{padding:14px;font-size:.88rem;border-bottom:1px solid var(--border)}
-tr:last-child td{border-bottom:none}
-tr:hover td{background:var(--card-2)}
-.badge{
-  display:inline-block;padding:4px 10px;border-radius:8px;
-  font-size:.72rem;font-weight:700;text-transform:uppercase;
-}
-.badge.ok{background:rgba(16,185,129,.15);color:#34d399}
-.badge.warn{background:rgba(245,158,11,.15);color:#fbbf24}
-.badge.danger{background:rgba(239,68,68,.15);color:#f87171}
-
-/* ===== MODAL PERFIL ===== */
-.modal-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);
-  z-index:1000;display:none;align-items:center;justify-content:center;padding:20px;
-}
-.modal-overlay.active{display:flex}
-.modal{
-  background:var(--card);border:1px solid var(--border);border-radius:20px;
-  max-width:480px;width:100%;padding:28px;max-height:90vh;overflow-y:auto;
-}
-.modal h2{font-size:1.3rem;margin-bottom:20px;background:var(--grad);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
-.form-group{margin-bottom:14px}
-.form-group label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:6px;text-transform:uppercase;font-weight:600}
-.form-group input{
-  width:100%;padding:11px 14px;background:var(--bg-2);border:1px solid var(--border);
-  border-radius:10px;color:var(--text);font-size:.9rem;outline:none;
-}
-.form-group input:focus{border-color:var(--primary)}
-.modal-actions{display:flex;gap:10px;margin-top:20px}
-.btn{
-  flex:1;padding:11px;border:none;border-radius:10px;font-weight:600;
-  cursor:pointer;font-size:.9rem;transition:.2s;
-}
-.btn-primary{background:var(--grad);color:#fff}
-.btn-primary:hover{opacity:.9}
-.btn-secondary{background:var(--card-2);color:var(--text)}
-.close-x{
-  position:absolute;top:16px;right:16px;background:none;border:none;
-  color:var(--muted);font-size:1.3rem;cursor:pointer;
-}
-
-/* ===== RESPONSIVE ===== */
-@media(max-width:1024px){
-  .charts{grid-template-columns:1fr}
-}
-@media(max-width:900px){
-  .sidebar{left:-280px;transition:left .3s}
-  .sidebar.open{left:0}
-  .main{margin-left:0;padding:16px}
-  .menu-toggle{display:flex}
-}
-@media(max-width:480px){
-  .metrics{grid-template-columns:1fr}
-  .welcome-stats{flex-direction:column}
-  .welcome-stat{min-width:auto}
-}
-.menu-toggle{display:none}
-</style>
+        /* Responsive */
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; padding: 16px; }
+            .menu-toggle { display: flex !important; }
+        }
+        .menu-toggle { display: none; }
+    </style>
 </head>
 <body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="dashSidebar">
+            <div class="sidebar-brand">
+                <div class="logo">🏦</div>
+                <div>
+                    <h2>Banquito</h2>
+                    <span>Comunal V1.0</span>
+                </div>
+            </div>
+            
+            <nav class="nav-menu">
+                <div class="nav-section">Principal</div>
+                <a href="dashboard.html" class="nav-item active"><span class="icon">📊</span> Dashboard</a>
+                <a href="socios.html" class="nav-item"><span class="icon">👥</span> Socios</a>
+                
+                <div class="nav-section">Créditos</div>
+                <a href="prestamos.html" class="nav-item"><span class="icon">💰</span> Préstamos</a>
+                <a href="multas.html" class="nav-item"><span class="icon">⚠️</span> Multas</a>
+                <a href="ahorros.html" class="nav-item"><span class="icon">🏦</span> Ahorros</a>
+                
+                <div class="nav-section">Operación</div>
+                <a href="asistencia.html" class="nav-item"><span class="icon">📅</span> Asistencia</a>
+                <a href="reportes.html" class="nav-item"><span class="icon">📈</span> Reportes</a>
+                <a href="cierre-ciclo.html" class="nav-item"><span class="icon">🔄</span> Cierre Ciclo</a>
+                <a href="audit-log.html" class="nav-item"><span class="icon">🛡️</span> Auditoría</a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <button class="btn-logout" id="btnLogout">🚪 Cerrar Sesión</button>
+            </div>
+        </aside>
 
-<!-- SIDEBAR -->
-<aside class="sidebar" id="sidebar">
-  <div class="logo-box">
-    <div class="logo-circle">B</div>
-    <div>
-      <div class="logo-text">Banquito</div>
-      <div class="logo-sub">Comunal</div>
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar -->
+            <header class="topbar">
+                <div style="display:flex; align-items:center; gap:16px;">
+                    <button class="menu-toggle theme-toggle" id="menuToggle" style="margin:0;">☰</button>
+                    <div class="page-title">
+                        <h1 id="welcomeMsg">Bienvenido</h1>
+                        <p id="welcomeDate">Cargando fecha...</p>
+                    </div>
+                </div>
+                
+                <div class="user-profile">
+                    <button class="theme-toggle" id="themeToggle">🌙</button>
+                    <div class="profile-chip" id="userProfileBtn">
+                        <div class="avatar" id="avatarText">T</div>
+                        <img id="avatarImg" src="" alt="" style="display:none; width:36px; height:36px; border-radius:50%; object-fit:cover;">
+                        <div class="profile-info">
+                            <span class="profile-name" id="adminNombre">Cargando...</span>
+                            <span class="profile-role" id="adminRol">ADMIN</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Metrics Grid -->
+            <section class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Total Socios</span>
+                        <div class="metric-icon icon-purple">👥</div>
+                    </div>
+                    <div class="metric-value" id="metricSocios">0</div>
+                    <div class="metric-sub">Usuarios activos registrados</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Préstamos Activos</span>
+                        <div class="metric-icon icon-pink">💸</div>
+                    </div>
+                    <div class="metric-value" id="metricPrestamos">0</div>
+                    <div class="metric-sub">Capital en circulación</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Multas Pendientes</span>
+                        <div class="metric-icon icon-orange">⚠️</div>
+                    </div>
+                    <div class="metric-value" id="metricMultas">0</div>
+                    <div class="metric-sub">Por cobrar este ciclo</div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Fondo en Caja</span>
+                        <div class="metric-icon icon-green">🏦</div>
+                    </div>
+                    <div class="metric-value" id="metricFondo">S/ 0</div>
+                    <div class="metric-sub">Liquidez disponible</div>
+                </div>
+            </section>
+
+            <!-- Aquí irían gráficos y tablas... -->
+        </main>
     </div>
-  </div>
-  <div class="nav-section">Principal</div>
-  <a href="dashboard.html" class="nav-item active"><span class="ic">📊</span>Dashboard</a>
-  <a href="socios.html" class="nav-item"><span class="ic">👥</span>Socios</a>
-  <div class="nav-section">Créditos</div>
-  <a href="prestamos.html" class="nav-item"><span class="ic">💰</span>Préstamos</a>
-  <a href="multas.html" class="nav-item"><span class="ic">⚠️</span>Multas</a>
-  <a href="ahorros.html" class="nav-item"><span class="ic">🏦</span>Ahorros</a>
-  <div class="nav-section">Operación</div>
-  <a href="asistencia.html" class="nav-item"><span class="ic">📅</span>Asistencia</a>
-  <a href="reportes.html" class="nav-item"><span class="ic">📈</span>Reportes</a>
-  <a href="cierre-ciclo.html" class="nav-item"><span class="ic">🔄</span>Cierre de Ciclo</a>
-  <a href="audit-log.html" class="nav-item"><span class="ic">📋</span>Auditoría</a>
-  <div class="sidebar-footer">
-    <button class="btn-logout" id="btnLogout">🚪 Cerrar Sesión</button>
-  </div>
-</aside>
 
-<!-- MAIN -->
-<main class="main">
-
-  <!-- TOPBAR -->
-  <div class="topbar">
-    <div>
-      <div class="page-title">Dashboard <span>Admin</span></div>
-    </div>
-    <div class="topbar-right">
-      <div class="search-box">
-        <span>🔍</span>
-        <input type="text" placeholder="Buscar socio...">
-      </div>
-      <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
-      <div class="user-chip" id="userProfileBtn">
-        <div class="user-avatar" id="avatarText">T</div>
-        <img id="avatarImg" src="" alt="" style="display:none;width:32px;height:32px;border-radius:50%;object-fit:cover">
-        <div>
-          <div class="user-name" id="adminNombre">Cargando...</div>
-          <div class="user-role" id="adminRol">ADMIN</div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- WELCOME BANNER -->
-  <div class="welcome">
-    <h2 id="welcomeMsg">¡Bienvenida! 👋</h2>
-    <p id="welcomeDate">Cargando fecha...</p>
-    <div class="welcome-stats">
-      <div class="welcome-stat">
-        <div class="num" id="welcomeSemana">Sem 1</div>
-        <div class="lbl">Semana actual</div>
-      </div>
-      <div class="welcome-stat">
-        <div class="num" id="welcomeProximaReunion">—</div>
-        <div class="lbl">Próx. reunión</div>
-      </div>
-      <div class="welcome-stat">
-        <div class="num" id="welcomeCiclo">—</div>
-        <div class="lbl">Ciclo activo</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MÉTRICAS -->
-  <div class="metrics">
-    <div class="metric">
-      <div class="top">
-        <div class="lbl">Total Socios</div>
-        <div class="ic-box purple">👥</div>
-      </div>
-      <div class="val" id="metricSocios">0</div>
-      <div class="sub up">▲ Activos</div>
-    </div>
-    <div class="metric">
-      <div class="top">
-        <div class="lbl">Préstamos Activos</div>
-        <div class="ic-box pink">💰</div>
-      </div>
-      <div class="val" id="metricPrestamos">0</div>
-      <div class="sub" id="metricPrestadosCount">0 registros</div>
-    </div>
-    <div class="metric">
-      <div class="top">
-        <div class="lbl">Multas Pendientes</div>
-        <div class="ic-box orange">⚠️</div>
-      </div>
-      <div class="val" id="metricMultas">0</div>
-      <div class="sub" id="metricMultasCount">0 por cobrar</div>
-    </div>
-    <div class="metric">
-      <div class="top">
-        <div class="lbl">Fondo en Caja</div>
-        <div class="ic-box green">🏦</div>
-      </div>
-      <div class="val" id="metricFondo">S/ 0</div>
-      <div class="sub" id="metricMorosos">0 morosos</div>
-    </div>
-  </div>
-
-  <!-- GRÁFICOS -->
-  <div class="charts">
-    <div class="chart-card">
-      <h3>Evolución del Fondo</h3>
-      <div class="chart-wrap"><canvas id="chartFondo"></canvas></div>
-    </div>
-    <div class="chart-card">
-      <h3>Distribución</h3>
-      <div class="chart-wrap"><canvas id="chartDistribucion"></canvas></div>
-    </div>
-  </div>
-
-  <!-- TABLA PRÉSTAMOS POR VENCER -->
-  <div class="table-card">
-    <h3>⏰ Préstamos por Vencer (7 días)</h3>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr><th>Socio</th><th>Monto</th><th>Tasa</th><th>Vence</th><th>Estado</th></tr>
-        </thead>
-        <tbody id="tablaPrestamosVencimiento">
-          <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">Cargando...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-</main>
-
-<!-- MODAL PERFIL -->
-<div class="modal-overlay" id="profileModal">
-  <div class="modal" style="position:relative">
-    <button class="close-x" id="closeProfileModal">✕</button>
-    <h2>✏️ Mi Perfil</h2>
-    <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid var(--border)">
-      <div class="user-avatar" id="photoInitial" style="width:60px;height:60px;font-size:1.5rem">T</div>
-      <img id="photoImg" src="" alt="" style="display:none;width:60px;height:60px;border-radius:50%;object-fit:cover">
-      <div>
-        <div style="font-weight:700" id="profileFullName">—</div>
-        <div style="font-size:.8rem;color:var(--muted)" id="profileRole">ADMIN</div>
-      </div>
-    </div>
-    <div class="form-group"><label>Nombres</label><input id="profileNombres"></div>
-    <div class="form-group"><label>Apellidos</label><input id="profileApellidos"></div>
-    <div class="form-group"><label>Celular</label><input id="profileCelular"></div>
-    <div class="form-group"><label>Dirección</label><input id="profileDireccion"></div>
-    <div class="modal-actions">
-      <button class="btn btn-secondary" id="changePasswordBtn">🔑 Cambiar contraseña</button>
-      <button class="btn btn-primary" id="saveProfileBtn">💾 Guardar</button>
-    </div>
-    <input type="file" id="photoInput" accept="image/*" style="display:none">
-    <button class="btn btn-secondary" id="uploadPhotoBtn" style="width:100%;margin-top:10px">📷 Cambiar foto</button>
-  </div>
-</div>
-
-<!-- MODAL CONTRASEÑA -->
-<div class="modal-overlay" id="passwordModal">
-  <div class="modal" style="position:relative">
-    <button class="close-x" onclick="document.getElementById('passwordModal').classList.remove('active')">✕</button>
-    <h2>🔑 Cambiar Contraseña</h2>
-    <div class="form-group"><label>Contraseña actual</label><input type="password" id="currentPassword"></div>
-    <div class="form-group"><label>Nueva contraseña (mín. 8 caracteres)</label><input type="password" id="newPassword"></div>
-    <div class="form-group"><label>Confirmar nueva</label><input type="password" id="confirmPassword"></div>
-    <div class="modal-actions">
-      <button class="btn btn-secondary" onclick="document.getElementById('passwordModal').classList.remove('active')">Cancelar</button>
-      <button class="btn btn-primary" id="confirmPassBtn">Guardar</button>
-    </div>
-  </div>
-</div>
-
-<script src="../js/supabase-client.js"></script>
-<script>
-let currentUser = null;
-
-document.addEventListener('DOMContentLoaded', async () => {
-  window.scrollTo(0,0);
-  const client = window.bcClient;
-  if(!client){location.href='../index.html';return}
-  const stored = localStorage.getItem('currentUser');
-  if(!stored){location.href='../index.html';return}
-  try{currentUser = JSON.parse(stored)}catch(e){localStorage.removeItem('currentUser');location.href='../index.html';return}
-  if(currentUser.rol!=='admin'){location.href='../socio/dashboard.html';return}
-
-  renderUserInfo(currentUser);
-  actualizarBienvenida(currentUser);
-  inicializarModoOscuro();
-  configurarMenuMovil();
-  configurarPerfil();
-  configurarLogout();
-  setTimeout(async()=>{
-    await cargarMetricas();
-    await cargarGraficoFondo();
-    await cargarGraficoDistribucion();
-    await cargarPrestamosVencimiento();
-  },300);
-});
-
-function renderUserInfo(u){
-  document.getElementById('adminNombre').textContent = `${u.nombres} ${u.apellidos}`;
-  document.getElementById('adminRol').textContent = (u.cargo||'ADMIN').toUpperCase();
-  const at=document.getElementById('avatarText'),ai=document.getElementById('avatarImg');
-  if(u.foto_url){ai.src=u.foto_url;ai.style.display='block';at.style.display='none'}
-  else{at.textContent=(u.nombres||'?').charAt(0).toUpperCase();ai.style.display='none';at.style.display='flex'}
-  document.getElementById('profileFullName').textContent = `${u.nombres} ${u.apellidos}`;
-  document.getElementById('profileRole').textContent = (u.cargo||'ADMIN').toUpperCase();
-}
-
-function actualizarBienvenida(u){
-  document.getElementById('welcomeMsg').textContent = `¡Bienvenida, ${u.nombres}! 👋`;
-  const hoy=new Date();
-  const opciones={weekday:'long',year:'numeric',month:'long',day:'numeric'};
-  const fecha=hoy.toLocaleDateString('es-PE',opciones);
-  document.getElementById('welcomeDate').textContent = fecha.charAt(0).toUpperCase()+fecha.slice(1);
-  document.getElementById('welcomeSemana').textContent = `Sem ${Math.ceil(hoy.getDate()/7)}`;
-  const diasHastaLunes=(1-hoy.getDay()+7)%7;
-  let texto='—';
-  if(diasHastaLunes===0)texto='Hoy';
-  else if(diasHastaLunes===1)texto='Mañana';
-  else texto=`${diasHastaLunes} días`;
-  document.getElementById('welcomeProximaReunion').textContent = texto;
-}
-
-function inicializarModoOscuro(){
-  if(localStorage.getItem('bc_theme')==='dark'){document.body.classList.add('dark');document.getElementById('themeToggle').textContent='☀️'}
-  document.getElementById('themeToggle').addEventListener('click',()=>{
-    document.body.classList.toggle('dark');
-    const isDark=document.body.classList.contains('dark');
-    document.getElementById('themeToggle').textContent=isDark?'☀️':'🌙';
-    localStorage.setItem('bc_theme',isDark?'dark':'light');
-  });
-}
-
-function configurarMenuMovil(){
-  const toggle=document.getElementById('menuToggle'),sb=document.getElementById('sidebar'),ov=document.getElementById('sidebarOverlay');
-  if(toggle&&sb&&ov){
-    toggle.addEventListener('click',()=>{sb.classList.toggle('open');ov.classList.toggle('active')});
-    ov.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('active')});
-  }
-}
-
-function configurarPerfil(){
-  const modal=document.getElementById('profileModal');
-  document.getElementById('userProfileBtn').addEventListener('click',()=>{cargarDatosEnFormulario();modal.classList.add('active')});
-  document.getElementById('closeProfileModal').addEventListener('click',()=>modal.classList.remove('active'));
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('active')});
-  document.getElementById('saveProfileBtn').addEventListener('click',guardarDatosPerfil);
-  document.getElementById('changePasswordBtn').addEventListener('click',()=>{modal.classList.remove('active');document.getElementById('passwordModal').classList.add('active')});
-  document.getElementById('confirmPassBtn').addEventListener('click',cambiarPassword);
-  document.getElementById('uploadPhotoBtn').addEventListener('click',()=>document.getElementById('photoInput').click());
-  document.getElementById('photoInput').addEventListener('change',subirFotoPerfil);
-}
-
-function cargarDatosEnFormulario(){
-  if(!currentUser)return;
-  const s=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v||''};
-  s('profileNombres',currentUser.nombres);s('profileApellidos',currentUser.apellidos);
-  s('profileCelular',currentUser.celular);s('profileDireccion',currentUser.direccion);
-  const pi=document.getElementById('photoInitial'),pg=document.getElementById('photoImg');
-  if(currentUser.foto_url){pg.src=currentUser.foto_url;pg.style.display='block';pi.style.display='none'}
-  else{pi.textContent=(currentUser.nombres||'?').charAt(0).toUpperCase();pg.style.display='none';pi.style.display='flex'}
-}
-
-async function guardarDatosPerfil(){
-  const btn=document.getElementById('saveProfileBtn');btn.disabled=true;btn.textContent='⏳ Guardando...';
-  try{
-    const updates={
-      nombres:document.getElementById('profileNombres').value.trim(),
-      apellidos:document.getElementById('profileApellidos').value.trim(),
-      celular:document.getElementById('profileCelular').value.trim(),
-      direccion:document.getElementById('profileDireccion').value.trim()
-    };
-    if(!updates.nombres||!updates.apellidos)throw new Error('Nombres y apellidos obligatorios');
-    const {error}=await window.bcClient.from('usuarios').update(updates).eq('id',currentUser.id);
-    if(error)throw error;
-    Object.assign(currentUser,updates);
-    localStorage.setItem('currentUser',JSON.stringify(currentUser));
-    renderUserInfo(currentUser);
-    alert('✅ Perfil actualizado');
-    document.getElementById('profileModal').classList.remove('active');
-  }catch(err){alert('❌ '+err.message)}
-  finally{btn.disabled=false;btn.textContent='💾 Guardar'}
-}
-
-async function cambiarPassword(){
-  const nueva=document.getElementById('newPassword').value,confirmar=document.getElementById('confirmPassword').value;
-  if(nueva.length<8){alert('⚠️ Mínimo 8 caracteres');return}
-  if(nueva!==confirmar){alert('⚠️ Las contraseñas no coinciden');return}
-  const btn=document.getElementById('confirmPassBtn');btn.disabled=true;btn.textContent='⏳ Cambiando...';
-  try{
-    const {error}=await window.bcClient.from('usuarios').update({contrasena:nueva}).eq('id',currentUser.id);
-    if(error)throw error;
-    alert('✅ Contraseña actualizada');
-    document.getElementById('passwordModal').classList.remove('active');
-    ['currentPassword','newPassword','confirmPassword'].forEach(id=>document.getElementById(id).value='');
-  }catch(err){alert('❌ '+err.message)}
-  finally{btn.disabled=false;btn.textContent='Guardar'}
-}
-
-async function subirFotoPerfil(e){
-  const file=e.target.files[0];if(!file)return;
-  if(file.size>2*1024*1024){alert('⚠️ Máximo 2MB');return}
-  try{
-    const ext=file.name.split('.').pop();
-    const filePath=`avatars/${currentUser.id}_${Date.now()}.${ext}`;
-    const {error:ue}=await window.bcClient.storage.from('avatars').upload(filePath,file,{upsert:true});
-    if(ue)throw ue;
-    const {data:{publicUrl}}=window.bcClient.storage.from('avatars').getPublicUrl(filePath);
-    const {error:de}=await window.bcClient.from('usuarios').update({foto_url:publicUrl}).eq('id',currentUser.id);
-    if(de)throw de;
-    currentUser.foto_url=publicUrl;
-    localStorage.setItem('currentUser',JSON.stringify(currentUser));
-    renderUserInfo(currentUser);
-    alert('✅ Foto actualizada');
-  }catch(err){alert('❌ '+err.message)}
-}
-
-function configurarLogout(){
-  document.getElementById('btnLogout').addEventListener('click',()=>{
-    if(confirm('¿Cerrar sesión?')){localStorage.removeItem('currentUser');location.href='../index.html'}
-  });
-}
-
-async function cargarMetricas(){
-  const c=window.bcClient;
-  try{
-    const {data:ciclo}=await c.from('ciclos').select('*').eq('estado','activo').maybeSingle();
-    if(ciclo)document.getElementById('welcomeCiclo').textContent=ciclo.nombre;
-    const {data:socios}=await c.from('usuarios').select('id').eq('rol','socio');
-    const {data:ahorros}=await c.from('ahorros').select('monto');
-    const totalAhorros=(ahorros||[]).reduce((s,a)=>s+parseFloat(a.monto||0),0);
-    const {data:prestamos}=await c.from('prestamos').select('saldo_pendiente,estado');
-    const totalPrestado=(prestamos||[]).filter(p=>p.estado!=='pagado').reduce((s,p)=>s+parseFloat(p.saldo_pendiente||0),0);
-    const {data:multas}=await c.from('multas').select('monto').eq('estado','pendiente');
-    const totalMultas=(multas||[]).reduce((s,m)=>s+parseFloat(m.monto||0),0);
-    const {data:multasPag}=await c.from('multas').select('monto').eq('estado','pagada');
-    const totalMultasPagadas=(multasPag||[]).reduce((s,m)=>s+parseFloat(m.monto||0),0);
-    const {data:morosos}=await c.from('prestamos').select('usuario_id').eq('estado','moratorio');
-    const countMorosos=new Set((morosos||[]).map(p=>p.usuario_id)).size;
-    const fondoCaja=totalAhorros+totalMultasPagadas-totalPrestado;
-    document.getElementById('metricSocios').textContent=(socios||[]).length;
-    document.getElementById('metricPrestamos').textContent=(prestamos||[]).filter(p=>p.estado==='activo').length;
-    document.getElementById('metricMultas').textContent=(multas||[]).length;
-    document.getElementById('metricFondo').textContent='S/ '+fondoCaja.toFixed(2);
-    document.getElementById('metricPrestadosCount').textContent=(prestamos||[]).length+' registros';
-    document.getElementById('metricMultasCount').textContent=(multas||[]).length+' por cobrar';
-    document.getElementById('metricMorosos').textContent=countMorosos+' morosos';
-  }catch(err){console.warn('Métricas:',err.message)}
-}
-
-async function cargarGraficoFondo(){
-  const c=window.bcClient;const ctx=document.getElementById('chartFondo');
-  if(!ctx||typeof Chart==='undefined')return;
-  try{
-    const {data:ahorros}=await c.from('ahorros').select('monto,semana_numero').order('semana_numero');
-    const semanas={};
-    (ahorros||[]).forEach(a=>{const s=a.semana_numero||1;semanas[s]=(semanas[s]||0)+parseFloat(a.monto||0)});
-    const labels=Object.keys(semanas).sort((a,b)=>a-b).map(s=>'Sem '+s);
-    const values=Object.keys(semanas).sort((a,b)=>a-b).map(s=>semanas[s]);
-    if(labels.length===0){labels.push('Sem 1','Sem 2','Sem 3','Sem 4');values.push(0,0,0,0)}
-    const dark=document.body.classList.contains('dark');
-    new Chart(ctx,{
-      type:'line',
-      data:{labels,datasets:[{label:'Ahorros (S/)',data:values,borderColor:'#d946ef',backgroundColor:'rgba(217,70,239,0.15)',borderWidth:3,fill:true,tension:.4,pointBackgroundColor:'#8b5cf6',pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:5}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:dark?'#a0a0c0':'#6b7280'}}},scales:{y:{beginAtZero:true,ticks:{color:dark?'#a0a0c0':'#6b7280',callback:v=>'S/ '+v},grid:{color:dark?'#1e1e3a':'#e5e7eb'}},x:{ticks:{color:dark?'#a0a0c0':'#6b7280'},grid:{display:false}}}}
-    });
-  }catch(err){console.warn('Gráfico:',err.message)}
-}
-
-async function cargarGraficoDistribucion(){
-  const c=window.bcClient;const ctx=document.getElementById('chartDistribucion');
-  if(!ctx||typeof Chart==='undefined')return;
-  try{
-    const {data:prestamos}=await c.from('prestamos').select('estado');
-    const activos=(prestamos||[]).filter(p=>p.estado==='activo').length;
-    const pagados=(prestamos||[]).filter(p=>p.estado==='pagado').length;
-    const moratorios=(prestamos||[]).filter(p=>p.estado==='moratorio').length;
-    const dark=document.body.classList.contains('dark');
-    new Chart(ctx,{
-      type:'doughnut',
-      data:{labels:['Activos','Pagados','Moratorios'],datasets:[{data:[activos,pagados,moratorios],backgroundColor:['#d946ef','#10b981','#f59e0b'],borderWidth:0}]},
-      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:dark?'#a0a0c0':'#6b7280',padding:12}}}}
-    });
-  }catch(err){console.warn('Distribución:',err.message)}
-}
-
-async function cargarPrestamosVencimiento(){
-  const c=window.bcClient;const tbody=document.getElementById('tablaPrestamosVencimiento');
-  if(!tbody)return;
-  try{
-    const hoy=new Date();const en7dias=new Date(hoy.getTime()+7*86400000);
-    const {data:prestamos}=await c.from('prestamos').select('*').eq('estado','activo').lte('fecha_vencimiento',en7dias.toISOString().split('T')[0]);
-    if(!prestamos||prestamos.length===0){tbody.innerHTML='<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--muted)">✅ Sin préstamos por vencer</td></tr>';return}
-    const {data:usuarios}=await c.from('usuarios').select('id,nombres,apellidos,dni');
-    const map={};(usuarios||[]).forEach(u=>map[u.id]=u);
-    tbody.innerHTML=prestamos.map(p=>{
-      const u=map[p.usuario_id]||{};
-      const dias=Math.ceil((new Date(p.fecha_vencimiento)-hoy)/86400000);
-      const cls=dias<=2?'danger':dias<=5?'warn':'ok';
-      const txt=dias<=0?'VENCIDO':dias+' días';
-      return `<tr><td><strong>${u.nombres||'N/A'} ${u.apellidos||''}</strong><br><small style="color:var(--muted)">DNI: ${u.dni||'—'}</small></td><td><strong>S/ ${parseFloat(p.monto_total||0).toFixed(2)}</strong></td><td>${p.tasa_interes||0}%</td><td>${p.fecha_vencimiento?new Date(p.fecha_vencimiento).toLocaleDateString('es-PE'):'—'}</td><td><span class="badge ${cls}">${txt}</span></td></tr>`;
-    }).join('');
-  }catch(err){console.warn('Préstamos:',err.message)}
-}
-</script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../js/supabase-client.js"></script>
+<script src="../js/ui-master.js"></script>
+    <script src="../js/admin/dashboard.js"></script>
 </body>
 </html>
+
