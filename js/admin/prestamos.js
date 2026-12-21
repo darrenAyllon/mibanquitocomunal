@@ -41,29 +41,22 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function iniciarModulo() {
-    try {
-        // 1. Verificar sesión desde localStorage
-        const stored = localStorage.getItem('currentUser');
-        if (!stored) {
-            console.warn('[PRESTAMOS] Sin sesión, redirigiendo...');
-            window.location.href = '../index.html';
-            return;
-        }
-        const user = JSON.parse(stored);
-        State.currentUser = user;
-        console.log('✅ [PRESTAMOS] Sesión:', user.nombres);
-        
-        // 2. Actualizar header con nombre del admin
-        await cargarNombreAdmin();
-        
-        // 3. Cargar datos
-        await cargarCiclo();
-        await cargarDatos();
-
-        console.log('✅ [PRESTAMOS] Módulo iniciado');
-    } catch (e) {
-        console.error('❌ [PRESTAMOS] Error en inicialización:', e.message);
+  try {
+    const stored = localStorage.getItem('currentUser');
+    if (!stored) {
+      console.warn('[PRESTAMOS] Sin sesión');
+      window.location.href = '../index.html';
+      return;
     }
+    const user = JSON.parse(stored);
+    State.currentUser = user;
+    console.log('✅ [PRESTAMOS] Sesión:', user.nombres);
+    await cargarNombreAdmin();
+    await cargarCiclo();
+    await cargarDatos();
+  } catch (e) {
+    console.error('❌ [PRESTAMOS] Error:', e.message);
+  }
 }
 
 async function cargarNombreAdmin() {

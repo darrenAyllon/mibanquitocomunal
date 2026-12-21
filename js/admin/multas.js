@@ -37,28 +37,24 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 async function iniciarModulo() {
-    try {
-        // 1. Verificar sesión desde localStorage
-        const stored = localStorage.getItem('currentUser');
-        if (!stored) {
-            console.warn('[MULTAS] Sin sesión, redirigiendo...');
-            window.location.href = '../index.html';
-            return;
-        }
-        const user = JSON.parse(stored);
-        State.currentUser = user;
-        console.log('✅ [MULTAS] Sesión:', user.nombres);
-        
-        await cargarNombreAdmin();
-        await cargarCiclo();
-        await cargarConfig();
-        await cargarSocios();
-        await cargarMultas();
-        
-        console.log('✅ [MULTAS] Módulo iniciado');
-    } catch (e) {
-        console.error('❌ [MULTAS] Error en inicialización:', e.message);
+  try {
+    const stored = localStorage.getItem('currentUser');
+    if (!stored) {
+      console.warn('[MULTAS] Sin sesión');
+      window.location.href = '../index.html';
+      return;
     }
+    const user = JSON.parse(stored);
+    State.currentUser = user;
+    console.log('✅ [MULTAS] Sesión:', user.nombres);
+    await cargarNombreAdmin();
+    await cargarCiclo();
+    await cargarConfig();
+    await cargarSocios();
+    await cargarMultas();
+  } catch (e) {
+    console.error('❌ [MULTAS] Error:', e.message);
+  }
 }
 
 async function cargarNombreAdmin() {
