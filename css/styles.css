@@ -377,3 +377,86 @@ label,.form-label{
 @media(min-width:901px){
   .bottom-nav,.bottom-sheet,.sheet-backdrop{display:none!important}
 }
+
+
+/* Fondo general un poco más gris para que resalten las tarjetas blancas */
+body {
+    background-color: #06539b; /* Gris muy suave, casi blanco */
+}
+
+/* Tarjetas con sombra profesional y bordes sutiles */
+.card, .stat-card, .chart-card, .table-card, .widget {
+    background: #8f8e8e;
+    border: 1px solid #2814db; /* Borde sutil */
+    border-radius: 16px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 
+                0 2px 4px -1px rgba(0, 0, 0, 0.03); /* Sombra suave */
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Efecto hover para dar sensación de interactividad */
+.card:hover, .stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 
+                0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Títulos de sección más visibles */
+.section-title, .chart-title {
+    color: #1e293b;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+
+/* Contenedor relativo para posicionar el dropdown */
+.user-chip { position: relative; cursor: pointer; }
+
+/* Estilo del menú desplegable */
+.profile-dropdown {
+    position: absolute;
+    top: 50px;
+    right: 0;
+    width: 220px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    z-index: 1000;
+    padding: 8px;
+    animation: fadeIn 0.2s ease;
+}
+
+.dropdown-header {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+}
+.dropdown-header strong { color: #1e293b; font-size: 0.95rem; }
+.dropdown-header span { color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; }
+
+.dropdown-divider { height: 1px; background: #f1f5f9; margin: 4px 0; }
+
+.dropdown-item {
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    background: transparent;
+    text-align: left;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: background 0.2s;
+}
+
+.dropdown-item:hover { background: #f8fafc; color: #1e293b; }
+.logout-btn:hover { background: #fef2f2; color: #ef4444; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }

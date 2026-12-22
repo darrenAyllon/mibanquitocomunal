@@ -1,30 +1,21 @@
-// js/auth.js - Login personalizado por DNI
-
+// js/auth.js - Versión Definitiva Estable
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('loginForm');
-    const dniInput = document.getElementById('dni');
-    const passInput = document.getElementById('password');
-    const errorMsg = document.getElementById('errorMsg');
-
     if (!form) return;
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-
-        const dni = dniInput.value.trim();
-        const password = passInput.value.trim();
-
-        if (!dni || !password) {
-            showError('Completa todos los campos');
-            return;
-        }
+        const dni = document.getElementById('dni').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const errorMsg = document.getElementById('errorMsg');
 
         if (!window.bcClient) {
-            showError('No hay conexión con la base de datos');
+            alert("Error: No hay conexión con la base de datos");
             return;
         }
 
         try {
+            // Buscar usuario DIRECTAMENTE en la tabla (sin Auth)
             const { data: user, error } = await window.bcClient
                 .from('usuarios')
                 .select('*')
@@ -32,18 +23,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 .single();
 
             if (error || !user) {
-                showError('DNI o contraseña incorrectos');
+                showError(errorMsg, '❌ DNI o contraseña incorrectos');
                 return;
             }
 
-            if (user.contrasena !== password) {
-                showError('DNI o contraseña incorrectos');
+            // Verificar contraseña (asegúrate que la columna se llame 'contrasena')
+            if (user.contrasena !== password && user.password !== password) {
+                showError(errorMsg, '❌ DNI o contraseña incorrectos');
                 return;
             }
 
-            // Guardar sesión
+            // GUARDAR SESIÓN MANUALMENTE (Esto evita bucles)
             localStorage.setItem('currentUser', JSON.stringify(user));
-
+            
             // Redirigir según rol
             if (user.rol === 'admin') {
                 window.location.href = 'admin/dashboard.html';
@@ -52,15 +44,16 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
         } catch (err) {
-            console.error('Error de login:', err);
-            showError('Error de conexión. Intenta de nuevo.');
+            console.error(err);
+            showError(errorMsg, '❌ Error de conexión: ' + err.message);
         }
     });
 
-    function showError(msg) {
-        if (errorMsg) {
-            errorMsg.textContent = msg;
-            errorMsg.style.display = 'block';
+    function showError(el, msg) {
+        if (el) {
+            el.textContent = msg;
+            el.style.display = 'block';
+            el.className = 'msg err';
         } else {
             alert(msg);
         }
