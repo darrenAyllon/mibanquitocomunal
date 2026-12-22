@@ -1,137 +1,368 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Multas | Banquito Comunal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/dashboard.css">
-    <link rel="stylesheet" href="../css/ahorros.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multas · Banquito Comunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --p1:#7c3aed;--p2:#a855f7;--grad:linear-gradient(135deg,#7c3aed,#a855f7);
+  --bg:#0f172a;--card:#1e293b;--card2:#263149;--tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+  --line:#334155;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--blue:#3b82f6;
+  --r:16px;--sh:0 4px 14px rgba(0,0,0,.4);--glow:0 8px 24px rgba(124,58,237,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:var(--p2);border-radius:7px}
+
+.sidebar{position:fixed;top:0;left:0;width:250px;height:100vh;background:linear-gradient(180deg,#1e1b4b,#312e81);color:#fff;padding:18px 12px;display:flex;flex-direction:column;z-index:100;transition:transform .3s;box-shadow:4px 0 20px rgba(0,0,0,.3)}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px}
+.sb-logo .ic{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.15rem;box-shadow:var(--glow)}
+.sb-logo .t{font-weight:800;font-size:.95rem}.sb-logo .s{font-size:.6rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1.5px}
+.sb-sec{font-size:.62rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;padding:10px 8px 4px}
+.sb-nav{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.sb-nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:#c7d2fe;font-size:.88rem;font-weight:500;transition:.2s}
+.sb-nav a:hover{background:rgba(124,58,237,.25);color:#fff;transform:translateX(3px)}
+.sb-nav a.active{background:var(--grad);color:#fff;font-weight:600;box-shadow:var(--glow)}
+.sb-nav a .i{font-size:1.05rem;width:20px;text-align:center}
+.sb-nav a .b{margin-left:auto;background:var(--err);color:#fff;font-size:.64rem;font-weight:700;padding:2px 7px;border-radius:999px;min-width:18px;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(5,5,15,.6);z-index:99;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(4px)}
+.overlay.on{opacity:1;pointer-events:auto}
+
+.main{margin-left:250px;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:90;height:62px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tb-l{display:flex;align-items:center;gap:14px;min-width:0}
+.tb-r{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.burger{display:none;background:var(--card);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:10px;font-size:1.3rem;cursor:pointer;align-items:center;justify-content:center}
+.tb-title{font-size:1.1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title span{color:var(--p2)}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s}
+.icon-btn:hover{border-color:var(--p1);color:var(--p1);transform:translateY(-2px)}
+.icon-btn.danger{background:rgba(239,68,68,.1);color:var(--err);border-color:rgba(239,68,68,.3)}
+.icon-btn.danger:hover{background:var(--err);color:#fff}
+.chip{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);padding:5px 14px 5px 5px;border-radius:999px;cursor:pointer;transition:.2s;position:relative}
+.chip:hover{border-color:var(--p1)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.chip-n{font-size:.85rem;font-weight:700}.chip-r{font-size:.65rem;color:var(--tx3);text-transform:uppercase}
+.pop{position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.4);min-width:200px;padding:6px;z-index:250;opacity:0;pointer-events:none;transform:translateY(-8px);transition:.2s}
+.pop.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+.pop-i{padding:11px 14px;border-radius:9px;font-size:.88rem;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:10px;transition:.2s;font-weight:500}
+.pop-i:hover{background:var(--card2);color:var(--p1)}
+.pop-i.danger:hover{background:rgba(239,68,68,.1);color:var(--err)}
+.pop-div{height:1px;background:var(--line);margin:4px 0}
+
+.wrap{padding:24px;max-width:1440px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:.3s}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--glow)}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.stat.s2::before{background:linear-gradient(90deg,#ef4444,#f87171)}
+.stat.s3::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.stat.s4::before{background:linear-gradient(90deg,#6b7280,#9ca3af)}
+.stat .n{font-size:1.8rem;font-weight:800;color:var(--p2);line-height:1;margin-bottom:4px}
+.stat.s2 .n{color:var(--err)}.stat.s3 .n{color:var(--ok)}.stat.s4 .n{color:var(--tx2)}
+.stat .l{font-size:.7rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.8px}
+
+.actions-bar{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+.abtn{padding:12px 20px;border-radius:12px;border:none;font-weight:700;font-size:.9rem;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.2s}
+.abtn.p{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+.abtn.p:hover{transform:translateY(-2px)}
+.abtn.g{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.abtn.g:hover{border-color:var(--p1)}
+.abtn.warn{background:rgba(245,158,11,.15);color:var(--warn);border:1px solid rgba(245,158,11,.3)}
+.abtn.warn:hover{background:var(--warn);color:#fff}
+.abtn.blue{background:rgba(59,130,246,.15);color:var(--blue);border:1px solid rgba(59,130,246,.3)}
+.abtn.blue:hover{background:var(--blue);color:#fff}
+
+.filter-bar{display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.search-box{position:relative;flex:1;min-width:220px}
+.search-box input{width:100%;padding:11px 14px 11px 42px;background:var(--card);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.9rem;outline:none;transition:.2s}
+.search-box input:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.search-box .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;opacity:.5}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:var(--card);border:1px solid var(--line);color:var(--tx2);padding:9px 16px;border-radius:999px;font-size:.82rem;font-weight:600;cursor:pointer;transition:.2s;display:flex;align-items:center;gap:6px}
+.pill:hover{border-color:var(--p1);color:var(--p1)}
+.pill.on{background:var(--grad);color:#fff;border-color:transparent}
+.pill .pc{background:rgba(255,255,255,.2);padding:1px 8px;border-radius:999px;font-size:.7rem}
+.pill:not(.on) .pc{background:var(--card2);color:var(--tx3)}
+
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:22px}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh)}
+.chart-card h4{font-size:.95rem;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.chart-box{position:relative;height:240px}
+
+.table-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden}
+.table-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.table-head h3{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:10px}
+.table-head h3::before{content:'';width:4px;height:18px;background:var(--grad);border-radius:4px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:14px 18px;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;border-bottom:1px solid var(--line);background:var(--card2)}
+td{padding:14px 18px;font-size:.9rem;border-bottom:1px solid var(--line);color:var(--tx);vertical-align:middle}
+tr:last-child td{border-bottom:none}tr:hover td{background:var(--card2)}
+.socio-cell{display:flex;align-items:center;gap:12px}
+.socio-av{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:.9rem}
+.socio-name{font-weight:600}.socio-dni{font-size:.75rem;color:var(--tx3)}
+.badge{display:inline-flex;padding:5px 12px;border-radius:999px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.badge.pendiente{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.pagada{background:rgba(16,185,129,.15);color:var(--ok)}
+.badge.exonerada{background:rgba(107,114,128,.2);color:var(--tx2)}
+.badge-tipo{background:var(--card2);color:var(--p2);text-transform:capitalize}
+.action-btns{display:flex;gap:6px;justify-content:flex-end}
+.action-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card2);cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.action-btn:hover{transform:translateY(-2px);border-color:var(--p1)}
+.action-btn.pay{background:rgba(16,185,129,.15);color:var(--ok);border-color:rgba(16,185,129,.3)}
+.action-btn.pay:hover{background:var(--ok);color:#fff}
+.action-btn.exon{background:rgba(107,114,128,.15);color:var(--tx2)}
+.action-btn.del{color:var(--err)}
+.action-btn.del:hover{background:var(--err);color:#fff}
+.empty{text-align:center;padding:40px;color:var(--tx3)}
+
+.modal{position:fixed;inset:0;background:rgba(5,5,15,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s}
+.modal.on{opacity:1;pointer-events:auto}
+.m-box{background:var(--card);border:1px solid var(--line);border-radius:20px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.5);transform:scale(.9) translateY(20px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal.on .m-box{transform:scale(1) translateY(0)}
+.m-box.lg{max-width:760px}
+.m-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--grad);color:#fff;border-radius:20px 20px 0 0;position:sticky;top:0;z-index:2}
+.m-head.danger{background:linear-gradient(135deg,#ef4444,#dc2626)}
+.m-head.ok{background:linear-gradient(135deg,#10b981,#059669)}
+.m-head.blue{background:linear-gradient(135deg,#3b82f6,#2563eb)}
+.m-head h3{font-size:1.1rem;font-weight:800;display:flex;align-items:center;gap:10px}
+.m-x{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.m-x:hover{background:rgba(255,255,255,.35);transform:rotate(90deg)}
+.m-body{padding:22px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:6px}
+.fg input,.fg select,.fg textarea{width:100%;padding:11px 14px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.92rem;outline:none;transition:.2s;font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.fg textarea{resize:vertical;min-height:60px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hint{font-size:.72rem;color:var(--tx3);margin-top:4px}
+.m-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--card);border-radius:0 0 20px 20px}
+.btn{padding:11px 20px;border-radius:10px;border:none;font-weight:700;font-size:.88rem;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+.btn.p:hover{transform:translateY(-2px)}
+.btn.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--p1)}
+.btn.d{background:var(--err);color:#fff}
+.btn.ok{background:var(--ok);color:#fff}
+
+/* Resumen de pago */
+.pay-summary{background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid #6366f1;border-radius:12px;padding:16px;margin:14px 0;display:none}
+.pay-summary.show{display:block}
+.pay-summary .st{font-size:.72rem;color:#c7d2fe;text-transform:uppercase;font-weight:700;margin-bottom:10px}
+.pay-summary .sg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pay-summary .si{background:rgba(0,0,0,.25);border-radius:9px;padding:10px 12px}
+.pay-summary .si .sl{font-size:.68rem;color:#a5b4fc;text-transform:uppercase;font-weight:700}
+.pay-summary .si .sv{font-size:1.25rem;font-weight:800;color:#fbbf24;margin-top:2px}
+
+/* Config tabla editable */
+.cfg-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.cfg-table th{padding:10px;background:var(--card2);color:var(--tx3);font-size:.68rem;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.cfg-table td{padding:8px;border-bottom:1px solid var(--line)}
+.cfg-table input,.cfg-table select{padding:7px 10px;background:var(--card2);border:1px solid var(--line);border-radius:8px;color:var(--tx);font-size:.85rem;width:100%}
+.cfg-table .sw{position:relative;width:42px;height:24px}
+.cfg-table .sw input{opacity:0;width:0;height:0}
+.cfg-table .sw span{position:absolute;inset:0;background:var(--card2);border-radius:99px;cursor:pointer;transition:.2s}
+.cfg-table .sw span:before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.cfg-table .sw input:checked+span{background:var(--ok)}
+.cfg-table .sw input:checked+span:before{transform:translateX(18px)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);width:270px}.sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}.burger{display:inline-flex}
+  .chip-n,.chip-r{display:none}.chip{padding:4px}
+  .wrap{padding:16px 14px 90px}.stats{grid-template-columns:repeat(2,1fr)}
+  .charts-grid{grid-template-columns:1fr}.row2{grid-template-columns:1fr}
+}
+@media(max-width:480px){.stats{grid-template-columns:1fr 1fr}.topbar{padding:0 14px}}
+</style>
 </head>
-<body class="dashboard-body">
-    <header class="dash-header">
-        <div class="dash-header-left">
-            <button class="menu-toggle" id="menuToggle">☰</button>
-            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
-        </div>
-        <div class="dash-header-right">
-            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
-            <div class="user-info" id="userProfileBtn">
-                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
-                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
-            </div>
-            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
-        </div>
-    </header>
+<body>
 
-    <aside class="dash-sidebar" id="dashSidebar">
-        <div class="sidebar-section-title">Principal</div>
-        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
-        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span></a>
-        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
-        <div class="sidebar-section-title">Créditos</div>
-        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
-        <a href="multas.html" class="nav-item active"><span class="nav-icon">⚠️</span><span>Multas</span></a>
-        <div class="sidebar-section-title">Operación</div>
-        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
-        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
-        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
-        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
-    </aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo"><div class="ic">🏦</div><div><div class="t">Banquito</div><div class="s">Comunal</div></div></div>
+  <div class="sb-sec">Principal</div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><span class="i">📊</span>Dashboard</a>
+    <a href="socios.html"><span class="i">👥</span>Socios<span class="b" id="bSocios">0</span></a>
+    <a href="ahorros.html"><span class="i">💰</span>Ahorros</a>
+  </nav>
+  <div class="sb-sec">Créditos</div>
+  <nav class="sb-nav">
+    <a href="prestamos.html"><span class="i">📝</span>Préstamos<span class="b" id="bPrestamos">0</span></a>
+    <a href="multas.html" class="active"><span class="i">⚠️</span>Multas<span class="b" id="bMultas">0</span></a>
+  </nav>
+  <div class="sb-sec">Operación</div>
+  <nav class="sb-nav">
+    <a href="asistencia.html"><span class="i">📅</span>Asistencia</a>
+    <a href="reportes.html"><span class="i">📈</span>Reportes</a>
+    <a href="cierre-ciclo.html"><span class="i">🔄</span>Cierre</a>
+    <a href="audit-log.html"><span class="i">🛡️</span>Auditoría</a>
+  </nav>
+</aside>
+<div class="overlay" id="overlay"></div>
 
-    <main class="dash-main">
-        <div class="ahorros-banner">
-            <div class="banner-info">
-                <h1 class="banner-title">⚠️ Módulo de Penalizaciones</h1>
-                <p class="banner-subtitle">Multas por tardanza, inasistencia e inacción (Reglas N°1 y N°2 del manual)</p>
-            </div>
-            <div class="banner-stats">
-                <div class="banner-stat"><span class="banner-stat-value" id="kpiPendCount">0</span><span class="banner-stat-label">Pendientes</span></div>
-                <div class="banner-divider"></div>
-                <div class="banner-stat"><span class="banner-stat-value" id="kpiPendMonto">S/ 0</span><span class="banner-stat-label">Por Cobrar</span></div>
-                <div class="banner-divider"></div>
-                <div class="banner-stat"><span class="banner-stat-value" id="kpiPagadas">S/ 0</span><span class="banner-stat-label">Pagadas</span></div>
-            </div>
+<div class="main">
+  <header class="topbar">
+    <div class="tb-l">
+      <button class="burger" id="burger">☰</button>
+      <div class="tb-title">Banquito <span>Multas</span></div>
+    </div>
+    <div class="tb-r">
+      <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
+      <div class="chip" id="chipBtn">
+        <div class="av" id="avText">T</div>
+        <img id="avImg" src="" alt="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover">
+        <div><div class="chip-n" id="chipName">Cargando...</div><div class="chip-r" id="chipRole">ADMIN</div></div>
+        <div class="pop" id="pop">
+          <div class="pop-i" id="popProfile">👤 Mi Perfil</div>
+          <div class="pop-i" id="popDashboard">📊 Ir al Dashboard</div>
+          <div class="pop-div"></div>
+          <div class="pop-i danger" id="popLogout">🚪 Cerrar Sesión</div>
         </div>
+      </div>
+      <button class="icon-btn danger" id="btnLogoutTop" title="Cerrar Sesión">🚪</button>
+    </div>
+  </header>
 
-        <div class="quick-actions-bar">
-            <button class="action-btn-primary" id="btnAplicarMulta"><span class="action-icon">⚠️</span><span>Aplicar Multa Manual</span></button>
-        </div>
-
-        <div class="filter-bar">
-            <div class="filter-pills">
-                <button class="pill active" data-filter="pendiente">Pendientes <span class="pill-count" id="countPend">0</span></button>
-                <button class="pill" data-filter="pagada">Pagadas <span class="pill-count" id="countPag">0</span></button>
-                <button class="pill" data-filter="todas">Todas <span class="pill-count" id="countAll">0</span></button>
-            </div>
-        </div>
-
-        <div class="content-card">
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead><tr><th>Socio</th><th>Concepto</th><th>Monto</th><th>Fecha</th><th>Semana</th><th>Aplicada por</th><th>Estado</th><th>Acción</th></tr></thead>
-                    <tbody id="tbodyMultas"><tr><td colspan="8" class="empty-state">Cargando multas...</td></tr></tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <nav class="bottom-nav">
-        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
-        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
-        <a href="multas.html" class="bottom-item active"><span class="bottom-icon">⚠️</span><span>Multas</span></a>
-        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
-    </nav>
-    <div class="sheet-backdrop" id="sheetBackdrop"></div>
-    <div class="bottom-sheet" id="bottomSheet">
-        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
-        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
-        <a href="prestamos.html" class="sheet-item"><span>🏦</span> Préstamos</a>
-        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
-        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
-        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
-        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><div class="n" id="kpiTotal">0</div><div class="l">Multas Totales</div></div>
+      <div class="stat s2"><div class="n" id="kpiPendMonto">S/ 0</div><div class="l">Por Cobrar</div></div>
+      <div class="stat s3"><div class="n" id="kpiPagadas">S/ 0</div><div class="l">Cobrado a Caja</div></div>
+      <div class="stat s4"><div class="n" id="kpiExoneradas">0</div><div class="l">Exoneradas</div></div>
     </div>
 
-    <div class="modal-backdrop" id="modalMulta">
-        <div class="modal-card">
-            <div class="modal-header"><h2>⚠️ Aplicar Multa Manual</h2><button class="modal-close" id="closeModalMulta">✕</button></div>
-            <div class="modal-body">
-                <form id="formMulta">
-                    <div class="form-group"><label>Socio *</label><select id="multaSocio" required><option value="">— Seleccionar —</option></select></div>
-                    <div class="form-group"><label>Tipo de Multa *</label>
-                        <select id="multaTipo" required>
-                            <option value="Tardanza Ahorro">Tardanza Ahorro (S/ 5)</option>
-                            <option value="No Ahorrar">No Ahorrar (S/ 10)</option>
-                            <option value="Inasistencia">Inasistencia (S/ 5)</option>
-                            <option value="Mora Préstamo">Mora Préstamo</option>
-                        </select>
-                    </div>
-                    <div class="form-group"><label>Monto (S/) *</label><input type="number" id="multaMonto" min="1" step="0.01" required></div>
-                    <div class="form-group"><label>Observaciones</label><textarea id="multaObs" rows="2"></textarea></div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn-secondary" id="cancelModalMulta">Cancelar</button>
-                        <button type="submit" class="btn-danger" id="saveMultaBtn">Aplicar Multa</button>
-                    </div>
-                </form>
-            </div>
-        </div>
+    <div class="actions-bar">
+      <button class="abtn p" id="btnAplicarMulta">⚠️ Aplicar Multa Manual</button>
+      <button class="abtn blue" id="btnConfigMultas">⚙️ Configurar Multas</button>
+      <button class="abtn warn" id="btnExportar">⬇️ Exportar CSV</button>
     </div>
 
-    <script src="../js/supabase-client.js"></script>
-<script src="../js/modal-global.js"></script>
-<link rel="stylesheet" href="../css/redesign.css">
-<script src="../js/ui-fix.js"></script>
-<script src="../js/ui-master.js"></script>
-    <script src="../js/admin/global-ui.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/modal.js"></script>
-    <script src="../js/admin/multas.js"></script>
+    <div class="filter-bar">
+      <div class="search-box">
+        <span class="ic">🔍</span>
+        <input type="text" id="searchMultas" placeholder="Buscar por socio o tipo...">
+      </div>
+      <div class="pills" id="pills">
+        <button class="pill on" data-filter="todas">Todas <span class="pc" id="countTodos">0</span></button>
+        <button class="pill" data-filter="pendiente">Pendientes <span class="pc" id="countPend">0</span></button>
+        <button class="pill" data-filter="pagada">Pagadas <span class="pc" id="countPag">0</span></button>
+        <button class="pill" data-filter="exonerada">Exoneradas <span class="pc" id="countExon">0</span></button>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card"><h4>🥧 Multas por Estado</h4><div class="chart-box"><canvas id="chEstado"></canvas></div></div>
+      <div class="chart-card"><h4>📊 Multas por Tipo</h4><div class="chart-box"><canvas id="chTipo"></canvas></div></div>
+    </div>
+
+    <div class="table-card">
+      <div class="table-head">
+        <h3>Registro de Penalizaciones</h3>
+        <span style="font-size:.8rem;color:var(--tx3)" id="tblCount">0 multas</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Socio</th><th>Concepto</th><th>Monto</th><th>Fecha</th><th>Aplicada por</th><th>Estado</th><th style="text-align:right">Acción</th></tr>
+          </thead>
+          <tbody id="tbodyMultas"><tr><td colspan="7" class="empty">Cargando...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL APLICAR MULTA -->
+<div class="modal" id="modalNuevaMulta">
+  <div class="m-box">
+    <div class="m-head danger"><h3>⚠️ Aplicar Multa</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <div class="fg"><label>Socio *</label><select id="multaSocio"><option value="">— Seleccionar —</option></select></div>
+      <div class="fg"><label>Tipo de Multa *</label>
+        <select id="multaTipo"><option value="">— Seleccionar —</option></select>
+        <div class="hint" id="multaHint">Selecciona un tipo para ver el monto configurado.</div>
+      </div>
+      <div class="row2">
+        <div class="fg"><label>Monto (S/) *</label><input type="number" id="multaMonto" min="1" step="0.01"></div>
+        <div class="fg"><label>Semana</label><input type="number" id="multaSemana" min="1" max="52" value="1"></div>
+      </div>
+      <div class="fg"><label>Observaciones</label><textarea id="multaObservaciones" placeholder="Motivo, detalle..."></textarea></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cancelar</button>
+      <button class="btn d" id="saveNuevaMulta">💾 Aplicar Multa</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PAGAR MULTA -->
+<div class="modal" id="modalPagarMulta">
+  <div class="m-box">
+    <div class="m-head ok"><h3>💵 Cobrar Multa</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <div class="fg"><label>Socio</label><input type="text" id="pagarMultaSocio" readonly></div>
+      <div class="row2">
+        <div class="fg"><label>Concepto</label><input type="text" id="pagarMultaTipo" readonly></div>
+        <div class="fg"><label>Monto (S/)</label><input type="text" id="pagarMultaMonto" readonly style="color:var(--ok);font-weight:800;font-size:1.1rem"></div>
+      </div>
+      <div class="fg"><label>Método de Pago *</label>
+        <select id="pagarMultaMetodo"><option value="efectivo">💵 Efectivo</option><option value="yape">📱 Yape</option><option value="plin">📱 Plin</option><option value="transferencia">🏦 Transferencia</option></select>
+      </div>
+      <div class="fg" id="pagarMultaGrupoOp" style="display:none"><label>N° de Operación *</label><input type="text" id="pagarMultaOperacion" placeholder="Ej: 0012345678"></div>
+      <div class="pay-summary show">
+        <div class="st">📦 Destino del dinero</div>
+        <div class="sg">
+          <div class="si"><div class="sl">Va a</div><div class="sv" style="font-size:.95rem">Fondo Líquido (Caja)</div></div>
+          <div class="si"><div class="sl">Regla</div><div class="sv" style="font-size:.85rem;color:#a5b4fc">Multas pagadas ↑ caja</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cancelar</button>
+      <button class="btn ok" id="confirmPagarMulta">💰 Confirmar Cobro</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIG MULTAS -->
+<div class="modal" id="modalConfig">
+  <div class="m-box lg">
+    <div class="m-head blue"><h3>⚙️ Configuración de Multas</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <p style="color:var(--tx2);font-size:.85rem;margin-bottom:14px">Edita montos, hora límite y días de aplicación. Estos valores se usan en multas <strong>automáticas</strong> (tardanza, no ahorro) y <strong>manuales</strong>.</p>
+      <div class="table-wrap">
+        <table class="cfg-table">
+          <thead><tr><th>Tipo</th><th>Monto (S/)</th><th>Hora Límite</th><th>Días</th><th>Activa</th></tr></thead>
+          <tbody id="cfgBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cerrar</button>
+      <button class="btn p" id="saveConfig">💾 Guardar Configuración</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE -->
+<div class="modal" id="modalDetalleMulta">
+  <div class="m-box">
+    <div class="m-head"><h3>📋 Detalle de Multa</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body" id="detalleMultaBody"></div>
+    <div class="m-foot"><button class="btn g" data-close>Cerrar</button></div>
+  </div>
+</div>
+
+<script src="../js/supabase-client.js"></script>
+<script src="../js/admin/multas.js"></script>
 </body>
 </html>
-
-
-
-

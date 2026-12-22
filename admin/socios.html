@@ -1,145 +1,736 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Socios | Banquito Comunal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/dashboard.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Socios · Banquito Comunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+<style>
+:root{
+  --p1:#7c3aed;--p2:#a855f7;--p3:#d946ef;
+  --grad:linear-gradient(135deg,#7c3aed,#a855f7);
+  --bg:#eef0f6;--card:#ffffff;--card2:#f8f9fd;
+  --tx:#1e1b4b;--tx2:#64748b;--tx3:#94a3b8;
+  --line:#d8dce8;--line2:#c4c9d8;
+  --sb:#1e1b4b;--sb2:#312e81;--sbTx:#c7d2fe;
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;--info:#3b82f6;
+  --r:16px;
+  --sh-sm:0 2px 8px rgba(30,27,75,.06);
+  --sh-md:0 8px 24px rgba(30,27,75,.10);
+  --sh-lg:0 16px 40px rgba(30,27,75,.14);
+  --glow:0 8px 24px rgba(124,58,237,.30);
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+body.dark{
+  --bg:#0b0f1e;--card:#141a2e;--card2:#1a2140;
+  --tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+  --line:#2a3150;--line2:#3a4160;
+  --sb:#060812;--sb2:#0f1428;
+  --sh-sm:0 2px 8px rgba(0,0,0,.3);
+  --sh-md:0 8px 24px rgba(0,0,0,.4);
+  --sh-lg:0 16px 40px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh;transition:.3s}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:var(--p2);border-radius:7px}
+
+/* ===== SIDEBAR ===== */
+.sidebar{position:fixed;top:0;left:0;width:250px;height:100vh;background:linear-gradient(180deg,var(--sb),var(--sb2));color:#fff;padding:18px 12px;display:flex;flex-direction:column;z-index:100;transition:transform .3s;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px}
+.sb-logo .ic{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.15rem;box-shadow:var(--glow)}
+.sb-logo .t{font-weight:800;font-size:.95rem;line-height:1.1}
+.sb-logo .s{font-size:.6rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1.5px}
+.sb-sec{font-size:.62rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;padding:10px 8px 4px}
+.sb-nav{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.sb-nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:var(--sbTx);font-size:.88rem;font-weight:500;transition:.2s}
+.sb-nav a:hover{background:rgba(124,58,237,.25);color:#fff;transform:translateX(3px)}
+.sb-nav a.active{background:var(--grad);color:#fff;font-weight:600;box-shadow:var(--glow)}
+.sb-nav a .i{font-size:1.05rem;width:20px;text-align:center}
+.sb-nav a .b{margin-left:auto;background:var(--err);color:#fff;font-size:.64rem;font-weight:700;padding:2px 7px;border-radius:999px;min-width:18px;text-align:center}
+.sb-nav a .b:empty,.sb-nav a .b[data-c="0"]{display:none}
+.overlay{position:fixed;inset:0;background:rgba(5,5,15,.6);z-index:99;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(4px)}
+.overlay.on{opacity:1;pointer-events:auto}
+
+/* ===== MAIN ===== */
+.main{margin-left:250px;min-height:100vh}
+
+/* ===== TOPBAR ===== */
+.topbar{position:sticky;top:0;z-index:90;height:64px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;box-shadow:var(--sh-sm)}
+.tb-l{display:flex;align-items:center;gap:14px;min-width:0}
+.tb-r{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.burger{display:none;background:var(--card);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:10px;font-size:1.3rem;cursor:pointer;align-items:center;justify-content:center}
+.tb-title{font-size:1.1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title span{color:var(--p1)}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s}
+.icon-btn:hover{border-color:var(--p1);color:var(--p1);transform:translateY(-2px)}
+.icon-btn.danger{background:rgba(239,68,68,.1);color:var(--err);border-color:rgba(239,68,68,.3)}
+.icon-btn.danger:hover{background:var(--err);color:#fff}
+.chip{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);padding:5px 14px 5px 5px;border-radius:999px;cursor:pointer;transition:.2s;position:relative}
+.chip:hover{border-color:var(--p1)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.chip-n{font-size:.85rem;font-weight:700}
+.chip-r{font-size:.65rem;color:var(--tx3);text-transform:uppercase}
+.pop{position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-lg);min-width:200px;padding:6px;z-index:250;opacity:0;pointer-events:none;transform:translateY(-8px);transition:.2s}
+.pop.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+.pop-i{padding:11px 14px;border-radius:9px;font-size:.88rem;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:10px;transition:.2s;font-weight:500}
+.pop-i:hover{background:var(--card2);color:var(--p1)}
+.pop-i.danger:hover{background:rgba(239,68,68,.1);color:var(--err)}
+.pop-div{height:1px;background:var(--line);margin:4px 0}
+
+/* ===== CONTENT ===== */
+.wrap{padding:24px;max-width:1440px;margin:0 auto}
+
+/* ===== HEADER MÓDULO ===== */
+.module-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap;animation:fadeUp .4s ease both}
+.module-head .left{display:flex;align-items:center;gap:14px}
+.module-head .ic{width:48px;height:48px;border-radius:14px;background:var(--grad);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.5rem;box-shadow:var(--glow)}
+.module-head h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+.module-head p{font-size:.9rem;color:var(--tx2);margin-top:2px}
+.module-head .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{padding:11px 20px;border-radius:12px;border:none;font-weight:700;font-size:.9rem;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;gap:8px;font-family:inherit}
+.btn.p{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+.btn.p:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--p1)}
+.btn.qr{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 4px 14px rgba(16,185,129,.3)}
+.btn.qr:hover{transform:translateY(-2px);filter:brightness(1.08)}
+
+/* ===== STATS ===== */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;animation:fadeUp .45s ease both}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:var(--sh-md);transition:.3s;position:relative;overflow:hidden}
+.stat:hover{transform:translateY(-4px);box-shadow:var(--sh-lg)}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.stat.total::before{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.stat.active::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.stat.frozen::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.stat.board::before{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+.stat .n{font-family:var(--mono);font-size:2rem;font-weight:800;color:var(--p1);line-height:1;margin-bottom:6px}
+body.dark .stat .n{color:var(--p3)}
+.stat .l{font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.8px}
+
+/* ===== FILTROS ===== */
+.filter-bar{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center;animation:fadeUp .5s ease both}
+.search-box{flex:1;min-width:240px;position:relative}
+.search-box input{width:100%;padding:11px 14px 11px 42px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--tx);font-size:.92rem;font-family:inherit;outline:none;transition:.2s}
+.search-box input:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.search-box .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1.1rem;opacity:.5}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{padding:8px 16px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--tx2);font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s}
+.pill:hover{border-color:var(--p1);color:var(--tx)}
+.pill.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:var(--glow)}
+.pill .c{background:var(--card2);color:var(--tx2);padding:1px 8px;border-radius:999px;font-size:.72rem;font-weight:700;margin-left:6px}
+.pill.on .c{background:rgba(255,255,255,.25);color:#fff}
+
+/* ===== TABLA ===== */
+.table-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh-md);overflow:hidden;animation:fadeUp .55s ease both}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:14px 16px;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.5px;border-bottom:1px solid var(--line);background:var(--card2)}
+td{padding:14px 16px;font-size:.9rem;border-bottom:1px solid var(--line);color:var(--tx);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--card2)}
+.socio-cell{display:flex;align-items:center;gap:12px}
+.socio-av{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.socio-av img{width:100%;height:100%;object-fit:cover}
+.socio-name{font-weight:600}
+.socio-dni{font-size:.75rem;color:var(--tx3);font-family:var(--mono)}
+.badge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-size:.7rem;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.badge.rol-socio{background:rgba(124,58,237,.15);color:var(--p1)}
+.badge.rol-admin{background:rgba(59,130,246,.15);color:var(--info)}
+.badge.est-activo{background:rgba(16,185,129,.15);color:var(--ok)}
+.badge.est-congelado{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.est-inactivo{background:rgba(107,114,128,.15);color:var(--tx3)}
+.action-btns{display:flex;gap:6px}
+.action-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card2);cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.action-btn:hover{transform:translateY(-2px);border-color:var(--p1)}
+.action-btn.view{color:var(--info)}
+.action-btn.edit{color:var(--p1)}
+.action-btn.freeze{color:var(--warn)}
+.action-btn.delete{color:var(--err)}
+.empty{text-align:center;padding:40px;color:var(--tx3)}
+
+/* ===== MODAL ===== */
+.modal{position:fixed;inset:0;background:rgba(5,5,15,.7);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s}
+.modal.on{opacity:1;pointer-events:auto}
+.m-box{background:var(--card);border:1px solid var(--line);border-radius:20px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:var(--sh-lg);transform:scale(.9) translateY(20px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal.on .m-box{transform:scale(1) translateY(0)}
+.m-box.large{max-width:640px}
+.m-head{padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--grad);color:#fff;border-radius:20px 20px 0 0}
+.m-head h3{font-size:1.1rem;font-weight:800}
+.m-x{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.m-x:hover{background:rgba(255,255,255,.35);transform:rotate(90deg)}
+.m-body{padding:24px}
+.m-foot{padding:16px 24px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:.7rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:6px}
+.fg input,.fg select{width:100%;padding:12px 15px;background:var(--card2);border:1px solid var(--line);border-radius:12px;color:var(--tx);font-size:.92rem;font-family:inherit;outline:none;transition:.2s}
+.fg input:focus,.fg select:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form-grid .full{grid-column:span 2}
+
+/* ===== TARJETA QR ===== */
+.qr-card{background:linear-gradient(135deg,#4c1d95 0%,#7c3aed 50%,#d946ef 100%);border-radius:20px;padding:28px;color:#fff;position:relative;overflow:hidden;box-shadow:0 20px 50px rgba(124,58,237,.4)}
+.qr-card::before{content:'';position:absolute;top:-50%;right:-30%;width:300px;height:300px;background:radial-gradient(circle,rgba(255,255,255,.15),transparent 70%);border-radius:50%}
+.qr-card::after{content:'';position:absolute;bottom:-40%;left:-20%;width:250px;height:250px;background:radial-gradient(circle,rgba(255,255,255,.1),transparent 70%);border-radius:50%}
+.qr-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;position:relative;z-index:2}
+.qr-bank{font-size:.85rem;font-weight:700;letter-spacing:1.5px;opacity:.9}
+.qr-chip{width:44px;height:32px;background:linear-gradient(135deg,#fbbf24,#d97706);border-radius:7px}
+.qr-body{display:flex;gap:20px;align-items:center;position:relative;z-index:2}
+.qr-photo{width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.4);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:800;flex-shrink:0}
+.qr-photo img{width:100%;height:100%;object-fit:cover}
+.qr-info{flex:1;min-width:0}
+.qr-name{font-size:1.4rem;font-weight:800;margin-bottom:4px;letter-spacing:-.02em}
+.qr-role{font-size:.8rem;opacity:.85;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px}
+.qr-dni{font-family:var(--mono);font-size:1.1rem;letter-spacing:2px;opacity:.95}
+.qr-box{background:#fff;padding:10px;border-radius:14px;position:relative;z-index:2;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.qr-box canvas{display:block}
+.qr-footer{margin-top:16px;text-align:center;font-size:.75rem;opacity:.8;position:relative;z-index:2}
+
+/* ===== TOAST ===== */
+.toast{position:fixed;inset:0;background:rgba(5,5,15,.7);backdrop-filter:blur(5px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.toast-box{background:var(--card);border:1px solid var(--line);border-radius:20px;max-width:400px;width:100%;padding:28px;text-align:center;box-shadow:var(--sh-lg);animation:pop .3s cubic-bezier(.34,1.56,.64,1);position:relative}
+.toast-box::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad);border-radius:20px 20px 0 0}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.toast-ic{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.9rem;margin:0 auto 14px}
+.toast-ic.s{background:rgba(16,185,129,.15)}.toast-ic.e{background:rgba(239,68,68,.15)}.toast-ic.w{background:rgba(245,158,11,.15)}.toast-ic.i{background:rgba(124,58,237,.15)}
+.toast-t{font-size:1.2rem;font-weight:800;margin-bottom:8px;color:var(--p1)}
+.toast-m{font-size:.9rem;color:var(--tx2);margin-bottom:20px;white-space:pre-line;line-height:1.5}
+.toast-b{display:flex;gap:10px;justify-content:center}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);width:270px;box-shadow:8px 0 30px rgba(0,0,0,.3)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .burger{display:inline-flex}
+  .chip-n,.chip-r{display:none}
+  .chip{padding:4px}
+  .wrap{padding:16px 14px 88px}
+  .module-head{flex-direction:column;align-items:flex-start}
+  .module-head .actions{width:100%;justify-content:stretch}
+  .module-head .actions .btn{flex:1;justify-content:center}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .form-grid{grid-template-columns:1fr}
+  .form-grid .full{grid-column:span 1}
+  .qr-body{flex-direction:column;text-align:center}
+}
+@media(max-width:480px){
+  .topbar{padding:0 14px}
+  .tb-title{font-size:1rem}
+  .stats{grid-template-columns:1fr 1fr;gap:10px}
+  .stat{padding:14px}
+  .stat .n{font-size:1.5rem}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
-<body class="dashboard-body">
-    <header class="dash-header">
-        <div class="dash-header-left">
-            <button class="menu-toggle" id="menuToggle">☰</button>
-            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
-        </div>
-        <div class="dash-header-right">
-            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
-            <div class="user-info" id="userProfileBtn">
-                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
-                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
-            </div>
-            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
-        </div>
-    </header>
+<body>
 
-    <aside class="dash-sidebar" id="dashSidebar">
-        <div class="sidebar-section-title">Principal</div>
-        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
-        <a href="socios.html" class="nav-item active"><span class="nav-icon">👥</span><span>Socios</span><span class="nav-badge" id="badgeSocios">0</span></a>
-        <a href="ahorros.html" class="nav-item"><span class="nav-icon">💰</span><span>Ahorros</span></a>
-        <div class="sidebar-section-title">Créditos</div>
-        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
-        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span></a>
-        <div class="sidebar-section-title">Operación</div>
-        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
-        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
-        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
-        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
-    </aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo"><div class="ic">🏦</div><div><div class="t">Banquito</div><div class="s">Comunal</div></div></div>
+  <div class="sb-sec">Principal</div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><span class="i">📊</span>Dashboard</a>
+    <a href="socios.html" class="active"><span class="i">👥</span>Socios<span class="b" id="bSocios">0</span></a>
+    <a href="ahorros.html"><span class="i">💰</span>Ahorros</a>
+  </nav>
+  <div class="sb-sec">Créditos</div>
+  <nav class="sb-nav">
+    <a href="prestamos.html"><span class="i">📝</span>Préstamos<span class="b" id="bPrestamos">0</span></a>
+    <a href="multas.html"><span class="i">⚠️</span>Multas<span class="b" id="bMultas">0</span></a>
+  </nav>
+  <div class="sb-sec">Operación</div>
+  <nav class="sb-nav">
+    <a href="asistencia.html"><span class="i">📅</span>Asistencia</a>
+    <a href="reportes.html"><span class="i">📈</span>Reportes</a>
+    <a href="cierre-ciclo.html"><span class="i">🔄</span>Cierre</a>
+    <a href="audit-log.html"><span class="i">🛡️</span>Auditoría</a>
+  </nav>
+</aside>
+<div class="overlay" id="overlay"></div>
 
-    <main class="dash-main">
-        <div class="module-header">
-            <div><h1 class="module-title">👥 Gestión de Socios</h1><p class="module-subtitle">Administra los socios del banco comunal</p></div>
-            <button class="btn-primary" id="btnNuevoSocio">+ Nuevo Socio</button>
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tb-l">
+      <button class="burger" id="burger">☰</button>
+      <div class="tb-title">Banquito <span>Socios</span></div>
+    </div>
+    <div class="tb-r">
+      <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
+      <div class="chip" id="chipBtn">
+        <div class="av" id="avText">T</div>
+        <img id="avImg" src="" alt="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover">
+        <div><div class="chip-n" id="chipName">Cargando...</div><div class="chip-r" id="chipRole">ADMIN</div></div>
+        <div class="pop" id="pop">
+          <div class="pop-i" id="popProfile">👤 Mi Perfil</div>
+          <div class="pop-i" id="popPass">🔑 Cambiar Contraseña</div>
+          <div class="pop-div"></div>
+          <div class="pop-i danger" id="popLogout">🚪 Cerrar Sesión</div>
         </div>
+      </div>
+      <button class="icon-btn danger" id="btnLogoutTop" title="Cerrar Sesión">🚪</button>
+    </div>
+  </header>
 
-        <div class="filter-bar">
-            <div class="search-box">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="searchInput" placeholder="Buscar por nombre, DNI o celular...">
-            </div>
-            <div class="filter-pills">
-                <button class="pill active" data-filter="todos">Todos <span class="pill-count" id="countTodos">0</span></button>
-                <button class="pill" data-filter="activo">Activos <span class="pill-count" id="countActivos">0</span></button>
-                <button class="pill" data-filter="congelado">Congelados <span class="pill-count" id="countCongelados">0</span></button>
-                <button class="pill" data-filter="admin">Directiva <span class="pill-count" id="countAdmin">0</span></button>
-            </div>
+  <div class="wrap">
+    <!-- HEADER MÓDULO -->
+    <div class="module-head">
+      <div class="left">
+        <div class="ic">👥</div>
+        <div>
+          <h1>Gestión de Socios</h1>
+          <p>Administra los socios del banco comunal</p>
         </div>
-
-        <div class="content-card">
-            <div class="table-responsive">
-                <table class="data-table"><thead><tr><th>DNI</th><th>Nombre Completo</th><th>Celular</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
-                <tbody id="tbodySocios"><tr><td colspan="6" class="empty-state">Cargando socios...</td></tr></tbody></table>
-            </div>
-        </div>
-
-        <div class="stats-row">
-            <div class="stat-mini"><div class="stat-mini-value" id="statTotal">0</div><div class="stat-mini-label">Total Socios</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statActivos">0</div><div class="stat-mini-label">Activos</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statCongelados">0</div><div class="stat-mini-label">Congelados</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statAdmin">0</div><div class="stat-mini-label">Directiva</div></div>
-        </div>
-    </main>
-
-    <nav class="bottom-nav">
-        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
-        <a href="socios.html" class="bottom-item active"><span class="bottom-icon">👥</span><span>Socios</span></a>
-        <a href="prestamos.html" class="bottom-item"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
-        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
-    </nav>
-    <div class="sheet-backdrop" id="sheetBackdrop"></div>
-    <div class="bottom-sheet" id="bottomSheet">
-        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
-        <a href="ahorros.html" class="sheet-item"><span>💰</span> Ahorros</a>
-        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
-        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
-        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
-        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
-        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+      </div>
+      <div class="actions">
+        <button class="btn qr" id="btnAsistencia">📷 Asistencia QR</button>
+        <button class="btn p" id="btnNuevoSocio">➕ Nuevo Socio</button>
+      </div>
     </div>
 
-    <div class="modal-backdrop" id="modalSocio">
-        <div class="modal-card modal-large">
-            <div class="modal-header"><h2 id="modalSocioTitle">➕ Nuevo Socio</h2><button class="modal-close" id="closeModalSocio">✕</button></div>
-            <div class="modal-body">
-                <form id="formSocio">
-                    <input type="hidden" id="socioId">
-                    <div class="form-grid">
-                        <div class="form-group"><label>Nombres *</label><input type="text" id="socioNombres" required placeholder="Nombres del socio"></div>
-                        <div class="form-group"><label>Apellidos *</label><input type="text" id="socioApellidos" required placeholder="Apellidos del socio"></div>
-                        <div class="form-group"><label>DNI *</label><input type="text" id="socioDni" maxlength="8" pattern="[0-9]{8}" required placeholder="8 dígitos" inputmode="numeric"></div>
-                        <div class="form-group"><label>Celular</label><input type="tel" id="socioCelular" maxlength="9" placeholder="9 dígitos" inputmode="numeric"></div>
-                        <div class="form-group full-width"><label>Dirección</label><input type="text" id="socioDireccion" placeholder="Calle, número, distrito..."></div>
-                        <div class="form-group"><label>Fecha Nacimiento</label><input type="date" id="socioFechaNac"></div>
-                        <div class="form-group"><label>Rol</label><select id="socioRol"><option value="socio">Socio</option><option value="admin">Administrador (Directiva)</option></select></div>
-                        <div class="form-group full-width" id="cargoGroup" style="display:none;"><label>Cargo (solo directiva)</label><select id="socioCargo"><option value="">— Sin cargo —</option><option value="presidente">Presidente(a)</option><option value="fiscal">Fiscal</option><option value="tesorera">Tesorera</option></select></div>
-                    </div>
-                    <div class="info-box" id="infoAuthBox" style="display:none;">
-                        <strong>🔑 Credenciales:</strong>
-                        <p>Pass temporal: <code>12345678</code></p>
-                        <p>Email: <code id="previewEmail">DNI@banco.comunal.local</code></p>
-                    </div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn-secondary" id="cancelModalSocio">Cancelar</button>
-                        <button type="submit" class="btn-primary" id="saveSocioBtn">Guardar Socio</button>
-                    </div>
-                </form>
-            </div>
-        </div>
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat total"><div class="n" id="statTotal">0</div><div class="l">Total Socios</div></div>
+      <div class="stat active"><div class="n" id="statActivos">0</div><div class="l">Activos</div></div>
+      <div class="stat frozen"><div class="n" id="statCongelados">0</div><div class="l">Congelados</div></div>
+      <div class="stat board"><div class="n" id="statDirectiva">0</div><div class="l">Directiva</div></div>
     </div>
 
-    <div class="modal-backdrop" id="modalDetalle">
-        <div class="modal-card modal-large">
-            <div class="modal-header"><h2>👤 Detalle del Socio</h2><button class="modal-close" id="closeModalDetalle">✕</button></div>
-            <div class="modal-body" id="detalleBody"></div>
-        </div>
+    <!-- FILTROS -->
+    <div class="filter-bar">
+      <div class="search-box">
+        <span class="ic">🔍</span>
+        <input type="text" id="searchSocio" placeholder="Buscar por nombre o DNI...">
+      </div>
+      <div class="pills" id="filterPills">
+        <div class="pill on" data-f="todos">Todos <span class="c" id="cTodos">0</span></div>
+        <div class="pill" data-f="activo">Activos <span class="c" id="cActivos">0</span></div>
+        <div class="pill" data-f="congelado">Congelados <span class="c" id="cCongelados">0</span></div>
+        <div class="pill" data-f="inactivo">Inactivos <span class="c" id="cInactivos">0</span></div>
+      </div>
     </div>
 
-    <script src="../js/supabase-client.js"></script>
-<script src="../js/modal-global.js"></script>
-<link rel="stylesheet" href="../css/redesign.css">
-<script src="../js/ui-fix.js"></script>
-<script src="../js/ui-master.js"></script>
-    <script src="../js/admin/global-ui.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/modal.js"></script>
-    <script src="../js/admin/socios.js"></script>
+    <!-- TABLA -->
+    <div class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>DNI</th>
+              <th>Socio</th>
+              <th>Celular</th>
+              <th>Rol</th>
+              <th>Estado</th>
+              <th style="text-align:right">Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tbodySocios">
+            <tr><td colspan="6" class="empty">Cargando socios...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NUEVO/EDITAR SOCIO -->
+<div class="modal" id="modalSocio">
+  <div class="m-box">
+    <div class="m-head">
+      <h3 id="modalSocioTitle">➕ Nuevo Socio</h3>
+      <button class="m-x" data-close>✕</button>
+    </div>
+    <div class="m-body">
+      <input type="hidden" id="socioId">
+      <div class="form-grid">
+        <div class="fg"><label>DNI *</label><input type="text" id="socioDni" maxlength="8" placeholder="12345678"></div>
+        <div class="fg"><label>Rol *</label>
+          <select id="socioRol">
+            <option value="socio">Socio</option>
+            <option value="admin">Admin / Directiva</option>
+          </select>
+        </div>
+        <div class="fg"><label>Nombres *</label><input type="text" id="socioNombres" placeholder="Juan"></div>
+        <div class="fg"><label>Apellidos *</label><input type="text" id="socioApellidos" placeholder="Pérez"></div>
+        <div class="fg"><label>Celular</label><input type="text" id="socioCelular" placeholder="999999999"></div>
+        <div class="fg"><label>Estado</label>
+          <select id="socioEstado">
+            <option value="activo">Activo</option>
+            <option value="congelado">Congelado</option>
+            <option value="inactivo">Inactivo</option>
+          </select>
+        </div>
+        <div class="fg full"><label>Dirección</label><input type="text" id="socioDireccion" placeholder="Av. Principal 123"></div>
+        <div class="fg full"><label>Contraseña</label><input type="text" id="socioContrasena" placeholder="12345678 (predeterminada)"></div>
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cancelar</button>
+      <button class="btn p" id="saveSocio">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ASISTENCIA QR -->
+<div class="modal" id="modalAsistencia">
+  <div class="m-box large">
+    <div class="m-head">
+      <h3>📷 Control de Asistencia</h3>
+      <button class="m-x" data-close>✕</button>
+    </div>
+    <div class="m-body">
+      <div class="search-box" style="margin-bottom:16px">
+        <span class="ic">🔍</span>
+        <input type="text" id="searchAsistencia" placeholder="Buscar socio para mostrar su QR...">
+      </div>
+      <div id="qrContainer" style="display:flex;justify-content:center;align-items:center;min-height:300px">
+        <p style="color:var(--tx3);text-align:center">Selecciona un socio de la lista para ver su tarjeta QR</p>
+      </div>
+      <div id="asistenciaList" style="margin-top:16px;max-height:200px;overflow-y:auto"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETALLE SOCIO -->
+<div class="modal" id="modalDetalle">
+  <div class="m-box large">
+    <div class="m-head">
+      <h3>👤 Detalle del Socio</h3>
+      <button class="m-x" data-close>✕</button>
+    </div>
+    <div class="m-body" id="detalleBody"></div>
+  </div>
+</div>
+
+<script src="../js/supabase-client.js"></script>
+<script>
+// ===== CONEXIÓN DIRECTA =====
+const SB_URL='https://egodbeftzzwfszeowzze.supabase.co';
+const SB_KEY='sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+async function sbGet(t,q=''){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/'+t+'?'+q,{headers:H});
+    if(!r.ok){console.warn('SB',t,r.status);return [];}
+    const d=await r.json();
+    return Array.isArray(d)?d:[];
+  }catch(e){console.warn('SB err',t,e);return [];}
+}
+async function sbInsert(t,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t,{method:'POST',headers:{...H,'Prefer':'return=representation'},body:JSON.stringify(data)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Error insert');}
+  const d=await r.json();return Array.isArray(d)?d[0]:d;
+}
+async function sbUpdate(t,id,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'PATCH',headers:H,body:JSON.stringify(data)});
+  if(!r.ok)throw new Error('Error update');
+}
+async function sbDelete(t,id){
+  const r=await fetch(SB_URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'DELETE',headers:H});
+  if(!r.ok)throw new Error('Error delete');
+}
+const $=id=>document.getElementById(id);
+const money=v=>'S/ '+(Number(v)||0).toFixed(2);
+
+let currentUser=null, allSocios=[], filter='todos', search='';
+
+// ===== TOAST =====
+function toast(title,msg,type='info',cb){
+  const t=document.createElement('div');t.className='toast';
+  const ic={success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'}[type];
+  t.innerHTML=`<div class="toast-box"><div class="toast-ic ${type[0]}">${ic}</div><div class="toast-t">${title}</div><div class="toast-m">${msg}</div><div class="toast-b"><button class="btn p" id="tOk">Aceptar</button></div></div>`;
+  document.body.appendChild(t);
+  t.querySelector('#tOk').onclick=()=>{t.remove();if(cb)cb()};
+  t.onclick=e=>{if(e.target===t){t.remove();if(cb)cb()}};
+}
+window.alert=function(m){const ty=/✅|🎉/.test(m)?'success':/❌/.test(m)?'error':/⚠️/.test(m)?'warning':'info';toast(ty==='success'?'¡Éxito!':ty==='error'?'Error':ty==='warning'?'Atención':'Información',String(m).replace(/^[✅❌⚠️🎉ℹ️]\s*/,''),ty)};
+window.modalGlobal={
+  success:(t,m,cb)=>toast(t,m,'success',cb),
+  error:(t,m,cb)=>toast(t,m,'error',cb),
+  confirm:(t,m,cb)=>{
+    const d=document.createElement('div');d.className='toast';
+    d.innerHTML=`<div class="toast-box"><div class="toast-ic w">❓</div><div class="toast-t">${t}</div><div class="toast-m">${m}</div><div class="toast-b"><button class="btn g" id="cn">Cancelar</button><button class="btn p" id="ok">Aceptar</button></div></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#ok').onclick=()=>{d.remove();cb&&cb()};
+    d.querySelector('#cn').onclick=()=>d.remove();
+    d.onclick=e=>{if(e.target===d)d.remove()};
+  }
+};
+
+// ===== INICIO =====
+document.addEventListener('DOMContentLoaded',()=>{
+  const stored=localStorage.getItem('currentUser');
+  if(!stored){location.href='../index.html';return}
+  try{currentUser=JSON.parse(stored)}catch(e){localStorage.removeItem('currentUser');location.href='../index.html';return}
+  if(currentUser.rol!=='admin'){location.href='../socio/dashboard.html';return}
+  initUI();initTheme();initNav();loadSocios();
+});
+
+function initUI(){
+  $('chipName').textContent=`${currentUser.nombres} ${currentUser.apellidos}`;
+  $('chipRole').textContent=(currentUser.cargo||'ADMIN').toUpperCase();
+  const av=$('avText'),img=$('avImg');
+  if(currentUser.foto_url){img.src=currentUser.foto_url;img.style.display='block';av.style.display='none'}
+  else{av.textContent=(currentUser.nombres||'?').charAt(0).toUpperCase()}
+}
+
+function initTheme(){
+  if(localStorage.getItem('bc_theme')==='dark'){document.body.classList.add('dark');$('themeToggle').textContent='☀️'}
+  $('themeToggle').addEventListener('click',()=>{
+    document.body.classList.toggle('dark');
+    const d=document.body.classList.contains('dark');
+    $('themeToggle').textContent=d?'☀️':'🌙';
+    localStorage.setItem('bc_theme',d?'dark':'light');
+  });
+}
+
+function initNav(){
+  const sb=$('sidebar'),ov=$('overlay');
+  $('burger').addEventListener('click',()=>{sb.classList.add('open');ov.classList.add('on')});
+  ov.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on')});
+  sb.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on')}));
+  $('chipBtn').addEventListener('click',e=>{e.stopPropagation();$('pop').classList.toggle('on')});
+  document.addEventListener('click',()=>$('pop').classList.remove('on'));
+  $('popLogout').addEventListener('click',()=>{$('pop').classList.remove('on');doLogout()});
+  $('btnLogoutTop').addEventListener('click',doLogout);
+  $('btnNuevoSocio').addEventListener('click',()=>openModalSocio());
+  $('btnAsistencia').addEventListener('click',()=>openModalAsistencia());
+  $('saveSocio').addEventListener('click',saveSocio);
+  $('searchSocio').addEventListener('input',e=>{search=e.target.value.toLowerCase();renderTabla()});
+  $('searchAsistencia').addEventListener('input',e=>{search=e.target.value.toLowerCase();renderAsistenciaList()});
+  document.querySelectorAll('#filterPills .pill').forEach(p=>p.addEventListener('click',()=>{
+    document.querySelectorAll('#filterPills .pill').forEach(x=>x.classList.remove('on'));p.classList.add('on');
+    filter=p.dataset.f;renderTabla();
+  }));
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{
+    const m=e.target.closest('.modal');if(m)m.classList.remove('on');
+  }));
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+}
+
+function doLogout(){
+  window.modalGlobal.confirm('Cerrar Sesión','¿Estás seguro de que deseas cerrar sesión?',()=>{localStorage.removeItem('currentUser');location.href='../index.html'});
+}
+
+// ===== CARGA =====
+async function loadSocios(){
+  try{
+    allSocios=await sbGet('usuarios','rol=eq.socio&select=id,dni,nombres,apellidos,celular,direccion,estado,cargo,foto_url,contrasena');
+    renderStats();renderTabla();
+  }catch(e){console.error(e)}
+}
+
+function renderStats(){
+  const total=allSocios.length;
+  const activos=allSocios.filter(s=>s.estado==='activo').length;
+  const congelados=allSocios.filter(s=>s.estado==='congelado').length;
+  const inactivos=allSocios.filter(s=>s.estado==='inactivo').length;
+  const directiva=allSocios.filter(s=>s.cargo&&s.cargo.toLowerCase()!=='socio').length;
+  $('statTotal').textContent=total;
+  $('statActivos').textContent=activos;
+  $('statCongelados').textContent=congelados;
+  $('statDirectiva').textContent=directiva||0;
+  $('cTodos').textContent=total;
+  $('cActivos').textContent=activos;
+  $('cCongelados').textContent=congelados;
+  $('cInactivos').textContent=inactivos;
+  $('bSocios').textContent=total;
+}
+
+function renderTabla(){
+  const tb=$('tbodySocios');if(!tb)return;
+  let list=allSocios;
+  if(filter!=='todos')list=list.filter(s=>s.estado===filter);
+  if(search)list=list.filter(s=>{
+    const n=`${s.nombres} ${s.apellidos}`.toLowerCase();
+    return n.includes(search)||(s.dni||'').includes(search);
+  });
+  if(!list.length){tb.innerHTML='<tr><td colspan="6" class="empty">📭 Sin socios</td></tr>';return}
+  tb.innerHTML=list.map(s=>{
+    const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+    const rolClass=s.rol==='admin'?'rol-admin':'rol-socio';
+    const estClass=s.estado==='activo'?'est-activo':s.estado==='congelado'?'est-congelado':'est-inactivo';
+    return `<tr>
+      <td><span class="socio-dni">${s.dni||'—'}</span></td>
+      <td><div class="socio-cell"><div class="socio-av">${s.foto_url?`<img src="${s.foto_url}">`:inicial}</div><div><div class="socio-name">${s.nombres||''} ${s.apellidos||''}</div></div></div></td>
+      <td>${s.celular||'—'}</td>
+      <td><span class="badge ${rolClass}">${(s.rol||'socio').toUpperCase()}</span></td>
+      <td><span class="badge ${estClass}">${(s.estado||'activo').toUpperCase()}</span></td>
+      <td style="text-align:right"><div class="action-btns">
+        <button class="action-btn view" onclick="verDetalle('${s.id}')" title="Ver">👁️</button>
+        <button class="action-btn edit" onclick="editarSocio('${s.id}')" title="Editar">✏️</button>
+        <button class="action-btn freeze" onclick="toggleCongelar('${s.id}')" title="${s.estado==='congelado'?'Descongelar':'Congelar'}">${s.estado==='congelado'?'🔓':'🔒'}</button>
+        <button class="action-btn delete" onclick="eliminarSocio('${s.id}')" title="Eliminar">🗑️</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== MODAL SOCIO =====
+function openModalSocio(socio=null){
+  $('modalSocioTitle').textContent=socio?'✏️ Editar Socio':'➕ Nuevo Socio';
+  $('socioId').value=socio?socio.id:'';
+  $('socioDni').value=socio?socio.dni||'':'';
+  $('socioNombres').value=socio?socio.nombres||'':'';
+  $('socioApellidos').value=socio?socio.apellidos||'':'';
+  $('socioCelular').value=socio?socio.celular||'':'';
+  $('socioDireccion').value=socio?socio.direccion||'':'';
+  $('socioRol').value=socio?socio.rol||'socio':'socio';
+  $('socioEstado').value=socio?socio.estado||'activo':'activo';
+  $('socioContrasena').value=socio?socio.contrasena||'':'12345678';
+  $('modalSocio').classList.add('on');
+}
+
+function editarSocio(id){
+  const s=allSocios.find(x=>x.id===id);if(!s)return;
+  openModalSocio(s);
+}
+
+async function saveSocio(){
+  const btn=$('saveSocio');btn.disabled=true;btn.textContent='Guardando...';
+  try{
+    const id=$('socioId').value;
+    const data={
+      dni:$('socioDni').value.trim(),
+      nombres:$('socioNombres').value.trim(),
+      apellidos:$('socioApellidos').value.trim(),
+      celular:$('socioCelular').value.trim(),
+      direccion:$('socioDireccion').value.trim(),
+      rol:$('socioRol').value,
+      estado:$('socioEstado').value,
+      contrasena:$('socioContrasena').value.trim()||'12345678'
+    };
+    if(!data.dni||!data.nombres||!data.apellidos)throw new Error('DNI, nombres y apellidos son obligatorios');
+    if(id){
+      await sbUpdate('usuarios',id,data);
+      toast('Socio Actualizado','Los datos se guardaron correctamente.','success');
+    }else{
+      await sbInsert('usuarios',data);
+      toast('Socio Creado','Se registró correctamente.','success');
+    }
+    $('modalSocio').classList.remove('on');
+    await loadSocios();
+  }catch(e){toast('Error',e.message,'error')}
+  finally{btn.disabled=false;btn.textContent='💾 Guardar'}
+}
+
+async function toggleCongelar(id){
+  const s=allSocios.find(x=>x.id===id);if(!s)return;
+  const nuevo=s.estado==='congelado'?'activo':'congelado';
+  try{
+    await sbUpdate('usuarios',id,{estado:nuevo});
+    toast('Estado Actualizado',`${s.nombres} ahora está ${nuevo.toUpperCase()}.`,'success');
+    await loadSocios();
+  }catch(e){toast('Error',e.message,'error')}
+}
+
+async function eliminarSocio(id){
+  const s=allSocios.find(x=>x.id===id);if(!s)return;
+  window.modalGlobal.confirm('Eliminar Socio',`¿Eliminar a ${s.nombres} ${s.apellidos}? Esta acción no se puede deshacer.`,async()=>{
+    try{
+      await sbDelete('usuarios',id);
+      toast('Socio Eliminado','Se eliminó correctamente.','success');
+      await loadSocios();
+    }catch(e){toast('Error',e.message,'error')}
+  });
+}
+
+// ===== DETALLE =====
+function verDetalle(id){
+  const s=allSocios.find(x=>x.id===id);if(!s)return;
+  const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+  $('detalleBody').innerHTML=`
+    <div style="text-align:center;margin-bottom:20px">
+      <div class="socio-av" style="width:80px;height:80px;font-size:2rem;margin:0 auto 12px">${s.foto_url?`<img src="${s.foto_url}">`:inicial}</div>
+      <h2 style="font-size:1.3rem;margin-bottom:4px">${s.nombres||''} ${s.apellidos||''}</h2>
+      <p style="color:var(--tx3);font-family:var(--mono);font-size:.9rem">DNI: ${s.dni||'—'}</p>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <span class="badge rol-${s.rol==='admin'?'admin':'socio'}">${(s.rol||'socio').toUpperCase()}</span>
+        <span class="badge est-${s.estado==='activo'?'activo':s.estado==='congelado'?'congelado':'inactivo'}">${(s.estado||'activo').toUpperCase()}</span>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="fg"><label>📱 Celular</label><div style="padding:10px;background:var(--card2);border-radius:10px;font-weight:600">${s.celular||'—'}</div></div>
+      <div class="fg"><label>📍 Dirección</label><div style="padding:10px;background:var(--card2);border-radius:10px;font-weight:600">${s.direccion||'—'}</div></div>
+      <div class="fg"><label>💼 Cargo</label><div style="padding:10px;background:var(--card2);border-radius:10px;font-weight:600">${s.cargo||'Socio'}</div></div>
+      <div class="fg"><label>🆔 ID</label><div style="padding:10px;background:var(--card2);border-radius:10px;font-weight:600;font-family:var(--mono);font-size:.8rem">${s.id}</div></div>
+    </div>
+  `;
+  $('modalDetalle').classList.add('on');
+}
+
+// ===== ASISTENCIA QR =====
+function openModalAsistencia(){
+  renderAsistenciaList();
+  $('qrContainer').innerHTML='<p style="color:var(--tx3);text-align:center">Selecciona un socio de la lista para ver su tarjeta QR</p>';
+  $('modalAsistencia').classList.add('on');
+}
+
+function renderAsistenciaList(){
+  const cont=$('asistenciaList');
+  let list=allSocios.filter(s=>s.estado==='activo');
+  if(search)list=list.filter(s=>{
+    const n=`${s.nombres} ${s.apellidos}`.toLowerCase();
+    return n.includes(search)||(s.dni||'').includes(search);
+  });
+  if(!list.length){cont.innerHTML='<p style="color:var(--tx3);text-align:center;padding:12px">Sin resultados</p>';return}
+  cont.innerHTML=list.slice(0,20).map(s=>`
+    <div onclick="showQR('${s.id}')" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:.2s;border:1px solid var(--line);margin-bottom:6px" onmouseover="this.style.background='var(--card2)'" onmouseout="this.style.background='transparent'">
+      <div class="socio-av" style="width:36px;height:36px;font-size:.9rem">${(s.nombres||'?').charAt(0).toUpperCase()}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;font-size:.9rem">${s.nombres||''} ${s.apellidos||''}</div>
+        <div style="font-size:.75rem;color:var(--tx3);font-family:var(--mono)">DNI: ${s.dni||'—'}</div>
+      </div>
+      <span style="color:var(--p1);font-size:1.2rem">📱</span>
+    </div>
+  `).join('');
+}
+
+function showQR(id){
+  const s=allSocios.find(x=>x.id===id);if(!s)return;
+  const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+  const qrData=`SOCIO:${s.id}|DNI:${s.dni||''}|NOMBRE:${s.nombres} ${s.apellidos}`;
+  $('qrContainer').innerHTML=`
+    <div class="qr-card">
+      <div class="qr-head">
+        <div class="qr-bank">🏦 BANQUITO COMUNAL</div>
+        <div class="qr-chip"></div>
+      </div>
+      <div class="qr-body">
+        <div class="qr-photo">${s.foto_url?`<img src="${s.foto_url}">`:inicial}</div>
+        <div class="qr-info">
+          <div class="qr-name">${s.nombres||''} ${s.apellidos||''}</div>
+          <div class="qr-role">${(s.cargo||'SOCIO').toUpperCase()}</div>
+          <div class="qr-dni">DNI: ${s.dni||'—'}</div>
+        </div>
+        <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
+      </div>
+      <div class="qr-footer">Tarjeta Digital · Escanea para registrar asistencia</div>
+    </div>
+  `;
+  setTimeout(()=>{
+    const canvas=$('qrCanvas');
+    if(canvas&&typeof QRCode!=='undefined'){
+      QRCode.toCanvas(canvas,qrData,{width:120,margin:1,color:{dark:'#000000',light:'#ffffff'}});
+    }
+  },100);
+}
+
+// Exportar funciones globales
+window.verDetalle=verDetalle;
+window.editarSocio=editarSocio;
+window.toggleCongelar=toggleCongelar;
+window.eliminarSocio=eliminarSocio;
+window.showQR=showQR;
+</script>
 </body>
 </html>
-
-
-
-

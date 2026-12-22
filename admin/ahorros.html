@@ -1,242 +1,907 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registro de Ahorros | Banquito Comunal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/dashboard.css">
-    <link rel="stylesheet" href="../css/ahorros.css">
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ahorros · Banquito Comunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --p1:#7c3aed;--p2:#a855f7;--p3:#d946ef;
+  --grad:linear-gradient(135deg,#7c3aed,#a855f7);
+  --bg:#0f172a;--card:#1e293b;--card2:#263149;--card3:#2d3a56;
+  --tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+  --line:#334155;--line2:#475569;
+  --ok:#10b981;--warn:#f59e0b;--err:#ef4444;
+  --r:16px;--sh:0 4px 14px rgba(0,0,0,.4);--glow:0 8px 24px rgba(124,58,237,.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh;transition:.3s}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-thumb{background:var(--p2);border-radius:7px}
+
+/* SIDEBAR */
+.sidebar{position:fixed;top:0;left:0;width:250px;height:100vh;background:linear-gradient(180deg,#1e1b4b,#312e81);color:#fff;padding:18px 12px;display:flex;flex-direction:column;z-index:100;transition:transform .3s;box-shadow:4px 0 20px rgba(0,0,0,.3)}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px}
+.sb-logo .ic{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.15rem;box-shadow:var(--glow)}
+.sb-logo .t{font-weight:800;font-size:.95rem}
+.sb-logo .s{font-size:.6rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1.5px}
+.sb-sec{font-size:.62rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;padding:10px 8px 4px}
+.sb-nav{display:flex;flex-direction:column;gap:2px;margin-bottom:4px}
+.sb-nav a{display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:9px;color:#c7d2fe;font-size:.88rem;font-weight:500;transition:.2s}
+.sb-nav a:hover{background:rgba(124,58,237,.25);color:#fff;transform:translateX(3px)}
+.sb-nav a.active{background:var(--grad);color:#fff;font-weight:600;box-shadow:var(--glow)}
+.sb-nav a .i{font-size:1.05rem;width:20px;text-align:center}
+.sb-nav a .b{margin-left:auto;background:var(--err);color:#fff;font-size:.64rem;font-weight:700;padding:2px 7px;border-radius:999px;min-width:18px;text-align:center}
+.sb-nav a .b:empty,.sb-nav a .b[data-c="0"]{display:none}
+.overlay{position:fixed;inset:0;background:rgba(5,5,15,.6);z-index:99;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(4px)}
+.overlay.on{opacity:1;pointer-events:auto}
+
+/* MAIN + TOPBAR */
+.main{margin-left:250px;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:90;height:62px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tb-l{display:flex;align-items:center;gap:14px;min-width:0}
+.tb-r{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.burger{display:none;background:var(--card);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:10px;font-size:1.3rem;cursor:pointer;align-items:center;justify-content:center}
+.tb-title{font-size:1.1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title span{color:var(--p2)}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s}
+.icon-btn:hover{border-color:var(--p1);color:var(--p1);transform:translateY(-2px)}
+.icon-btn.danger{background:rgba(239,68,68,.1);color:var(--err);border-color:rgba(239,68,68,.3)}
+.icon-btn.danger:hover{background:var(--err);color:#fff}
+.chip{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);padding:5px 14px 5px 5px;border-radius:999px;cursor:pointer;transition:.2s;position:relative}
+.chip:hover{border-color:var(--p1)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.chip-n{font-size:.85rem;font-weight:700}
+.chip-r{font-size:.65rem;color:var(--tx3);text-transform:uppercase}
+.pop{position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.4);min-width:200px;padding:6px;z-index:250;opacity:0;pointer-events:none;transform:translateY(-8px);transition:.2s}
+.pop.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+.pop-i{padding:11px 14px;border-radius:9px;font-size:.88rem;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:10px;transition:.2s;font-weight:500}
+.pop-i:hover{background:var(--card2);color:var(--p1)}
+.pop-i.danger:hover{background:rgba(239,68,68,.1);color:var(--err)}
+.pop-div{height:1px;background:var(--line);margin:4px 0}
+
+/* CONTENT */
+.wrap{padding:24px;max-width:1440px;margin:0 auto}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:22px;animation:fadeUp .4s ease both}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:.3s}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--glow)}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.stat.s1::before{background:linear-gradient(90deg,#7c3aed,#a855f7)}
+.stat.s2::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.stat.s3::before{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.stat.s4::before{background:linear-gradient(90deg,#ef4444,#f87171)}
+.stat.s5::before{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+.stat .n{font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:800;color:var(--p2);line-height:1;margin-bottom:4px}
+.stat.s2 .n{color:var(--ok)}
+.stat.s3 .n{color:var(--warn)}
+.stat.s4 .n{color:var(--err)}
+.stat.s5 .n{color:#60a5fa}
+.stat .l{font-size:.7rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.8px}
+
+/* SELECTOR SEMANA */
+.week-selector{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 20px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--sh);gap:16px;flex-wrap:wrap;animation:fadeUp .45s ease both;
+}
+.week-info{display:flex;align-items:center;gap:14px}
+.week-nav{width:38px;height:38px;border-radius:10px;background:var(--grad);color:#fff;border:none;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.2s;box-shadow:var(--glow)}
+.week-nav:hover{transform:scale(1.08);filter:brightness(1.15)}
+.week-nav:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.week-label{font-size:1.3rem;font-weight:800;color:var(--tx)}
+.week-label span{color:var(--p2)}
+.week-range{font-size:.82rem;color:var(--tx3);margin-top:2px}
+.week-progress{flex:1;min-width:200px;max-width:400px;display:flex;align-items:center;gap:10px}
+.week-track{flex:1;height:8px;background:var(--card2);border-radius:99px;overflow:hidden}
+.week-fill{height:100%;background:var(--grad);border-radius:99px;transition:width .5s ease}
+.week-dot{width:20px;height:20px;border-radius:50%;background:var(--p2);border:3px solid var(--card);box-shadow:0 0 0 2px var(--p2),0 0 12px rgba(168,85,247,.5)}
+.week-actions{display:flex;gap:8px}
+
+/* TABLA */
+.table-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;animation:fadeUp .5s ease both}
+.table-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+.table-head h3{font-size:1rem;font-weight:700;display:flex;align-items:center;gap:10px}
+.table-head h3::before{content:'';width:4px;height:18px;background:var(--grad);border-radius:4px}
+.search-box{position:relative;min-width:240px}
+.search-box input{width:100%;padding:10px 14px 10px 40px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.9rem;font-family:inherit;outline:none;transition:.2s}
+.search-box input:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.search-box .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;opacity:.5}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:14px 18px;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.5px;border-bottom:1px solid var(--line);background:var(--card2)}
+td{padding:14px 18px;font-size:.9rem;border-bottom:1px solid var(--line);color:var(--tx);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--card2)}
+.socio-cell{display:flex;align-items:center;gap:12px}
+.socio-av{width:38px;height:38px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;font-size:.9rem}
+.socio-av img{width:100%;height:100%;object-fit:cover}
+.socio-name{font-weight:600}
+.socio-dni{font-size:.75rem;color:var(--tx3);font-family:'JetBrains Mono',monospace}
+.badge{display:inline-flex;align-items:center;padding:5px 12px;border-radius:999px;font-size:.72rem;font-weight:700;text-transform:uppercase;white-space:nowrap}
+.badge.pagado{background:rgba(16,185,129,.15);color:var(--ok)}
+.badge.pendiente{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.tardanza{background:rgba(239,68,68,.15);color:var(--err)}
+.badge.exonerado{background:rgba(107,114,128,.15);color:var(--tx3)}
+.pay-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:8px;font-size:.72rem;font-weight:600;background:var(--card2);color:var(--tx2)}
+.pay-badge.efectivo{background:rgba(16,185,129,.12);color:var(--ok)}
+.pay-badge.yape{background:rgba(124,58,237,.15);color:var(--p2)}
+.pay-badge.plin{background:rgba(59,130,246,.15);color:#60a5fa}
+.pay-badge.transferencia{background:rgba(245,158,11,.15);color:var(--warn)}
+.voucher-txt{font-size:.7rem;color:var(--tx3);font-family:'JetBrains Mono',monospace;display:block;margin-top:2px}
+.action-btns{display:flex;gap:6px}
+.action-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:9px;background:var(--card2);cursor:pointer;font-size:.95rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.action-btn:hover{transform:translateY(-2px);border-color:var(--p1)}
+.action-btn.plus{background:var(--grad);color:#fff;border:none;box-shadow:var(--glow)}
+.action-btn.plus:hover{transform:translateY(-2px) scale(1.08)}
+.empty{text-align:center;padding:40px;color:var(--tx3)}
+
+/* MODAL */
+.modal{position:fixed;inset:0;background:rgba(5,5,15,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s}
+.modal.on{opacity:1;pointer-events:auto}
+.m-box{background:var(--card);border:1px solid var(--line);border-radius:20px;width:100%;max-width:540px;max-height:92vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.5);transform:scale(.9) translateY(20px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal.on .m-box{transform:scale(1) translateY(0)}
+.m-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--grad);color:#fff;border-radius:20px 20px 0 0;position:sticky;top:0;z-index:2}
+.m-head h3{font-size:1.1rem;font-weight:800;display:flex;align-items:center;gap:10px}
+.m-x{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.m-x:hover{background:rgba(255,255,255,.35);transform:rotate(90deg)}
+.m-body{padding:22px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:6px}
+.fg input,.fg select{width:100%;padding:11px 14px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.92rem;font-family:inherit;outline:none;transition:.2s}
+.fg input:focus,.fg select:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.m-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;position:sticky;bottom:0;background:var(--card);border-radius:0 0 20px 20px}
+.btn{padding:11px 20px;border-radius:10px;border:none;font-weight:700;font-size:.88rem;cursor:pointer;transition:.2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-family:inherit}
+.btn.p{background:var(--grad);color:#fff;box-shadow:var(--glow)}
+.btn.p:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.g:hover{border-color:var(--p1)}
+
+/* BUSCADOR DE SOCIO */
+.socio-search-wrap{position:relative}
+.socio-search{width:100%;padding:12px 14px 12px 42px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.92rem;font-family:inherit;outline:none;transition:.2s}
+.socio-search:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.socio-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1.1rem;opacity:.5;pointer-events:none}
+.socio-results{position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-top:4px;max-height:200px;overflow-y:auto;z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.4);display:none}
+.socio-results.show{display:block}
+.socio-result{padding:10px 14px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:.15s;border-bottom:1px solid var(--line)}
+.socio-result:last-child{border-bottom:none}
+.socio-result:hover{background:var(--card2)}
+.socio-result .mini-av{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.socio-result .mini-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.socio-result .info{flex:1;min-width:0}
+.socio-result .name{font-weight:600;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.socio-result .dni{font-size:.72rem;color:var(--tx3);font-family:'JetBrains Mono',monospace}
+.socio-result .estado{font-size:.68rem;padding:2px 8px;border-radius:999px;font-weight:700;text-transform:uppercase}
+.socio-result .estado.activo{background:rgba(16,185,129,.15);color:var(--ok)}
+.socio-result .estado.congelado{background:rgba(245,158,11,.15);color:var(--warn)}
+.socio-result .estado.inactivo{background:rgba(107,114,128,.15);color:var(--tx3)}
+.socio-empty{padding:14px;text-align:center;color:var(--tx3);font-size:.85rem}
+
+/* TARJETA INFO SOCIO */
+.socio-info-card{background:linear-gradient(135deg,rgba(124,58,237,.1),rgba(168,85,247,.05));border:1px solid rgba(124,58,237,.3);border-radius:12px;padding:14px;margin-top:12px;display:none;animation:fadeUp .3s ease both}
+.socio-info-card.show{display:block}
+.socio-info-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.socio-info-av{width:48px;height:48px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:1.2rem;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.socio-info-av img{width:100%;height:100%;object-fit:cover}
+.socio-info-name{font-weight:700;font-size:1rem}
+.socio-info-dni{font-size:.78rem;color:var(--tx3);font-family:'JetBrains Mono',monospace}
+.socio-info-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.socio-info-item{background:var(--card2);border-radius:8px;padding:8px 10px}
+.socio-info-item .lbl{font-size:.65rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.5px;margin-bottom:2px}
+.socio-info-item .val{font-size:.9rem;font-weight:700;color:var(--tx)}
+.socio-info-item .val.ok{color:var(--ok)}
+.socio-info-item .val.warn{color:var(--warn)}
+.socio-info-item .val.err{color:var(--err)}
+.socio-info-item .val.big{font-size:1.1rem;color:var(--p2)}
+
+/* TIPO DE PAGO */
+.pay-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pay-opt{background:var(--card2);border:2px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer;transition:.2s;font-size:.78rem;font-weight:600;color:var(--tx2)}
+.pay-opt .em{font-size:1.4rem;display:block;margin-bottom:4px}
+.pay-opt:hover{border-color:var(--p1);transform:translateY(-2px)}
+.pay-opt.sel{background:var(--grad);color:#fff;border-color:transparent;box-shadow:var(--glow)}
+.voucher-wrap{display:none;animation:fadeUp .3s ease both}
+.voucher-wrap.show{display:block}
+
+/* CALENDARIO COMPACTO */
+.cal{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:14px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-head button{background:var(--card);border:1px solid var(--line);color:var(--tx);width:28px;height:28px;border-radius:7px;cursor:pointer;font-size:.85rem;display:flex;align-items:center;justify-content:center;transition:.2s}
+.cal-head button:hover{background:var(--p1);color:#fff;border-color:var(--p1)}
+.cal-head .month{font-weight:700;font-size:.88rem;text-transform:capitalize}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-dow{text-align:center;font-size:.62rem;color:var(--tx3);font-weight:700;padding:3px 0;text-transform:uppercase}
+.cal-day{text-align:center;padding:6px 3px;border-radius:7px;font-size:.78rem;cursor:pointer;transition:.2s;font-weight:500}
+.cal-day:hover{background:var(--p1);color:#fff}
+.cal-day.today{background:var(--grad);color:#fff;font-weight:700;box-shadow:var(--glow)}
+.cal-day.selected{background:var(--p2);color:#fff;font-weight:700}
+.cal-day.other{opacity:.3}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){
+  .sidebar{transform:translateX(-100%);width:270px;box-shadow:8px 0 30px rgba(0,0,0,.3)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .burger{display:inline-flex}
+  .chip-n,.chip-r{display:none}
+  .chip{padding:4px}
+  .wrap{padding:16px 14px 88px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .week-selector{flex-direction:column;align-items:stretch}
+  .week-progress{max-width:100%}
+}
+@media(max-width:480px){
+  .stats{grid-template-columns:1fr 1fr}
+  .topbar{padding:0 14px}
+  .tb-title{font-size:1rem}
+  .socio-info-grid{grid-template-columns:1fr}
+  .pay-options{grid-template-columns:repeat(2,1fr)}
+}
+</style>
 </head>
-<body class="dashboard-body">
-    <header class="dash-header">
-        <div class="dash-header-left">
-            <button class="menu-toggle" id="menuToggle">☰</button>
-            <div class="dash-logo"><span class="dash-logo-icon">🏦</span><span>Panel Admin</span></div>
-        </div>
-        <div class="dash-header-right">
-            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
-            <div class="user-info" id="userProfileBtn">
-                <div class="user-avatar"><span id="avatarText">T</span><img id="avatarImg" src="" style="display:none;"></div>
-                <div class="user-details"><span class="user-name" id="userName">Cargando...</span><span class="user-role" id="userRole">Admin</span></div>
-            </div>
-            <button class="btn-logout" id="btnLogout">🚪<span>Salir</span></button>
-        </div>
-    </header>
+<body>
 
-    <aside class="dash-sidebar" id="dashSidebar">
-        <div class="sidebar-section-title">Principal</div>
-        <a href="dashboard.html" class="nav-item"><span class="nav-icon">📊</span><span>Dashboard</span></a>
-        <a href="socios.html" class="nav-item"><span class="nav-icon">👥</span><span>Socios</span><span class="nav-badge" id="badgeSocios">0</span></a>
-        <a href="ahorros.html" class="nav-item active"><span class="nav-icon">💰</span><span>Ahorros</span></a>
-        <div class="sidebar-section-title">Créditos</div>
-        <a href="prestamos.html" class="nav-item"><span class="nav-icon">🏦</span><span>Préstamos</span></a>
-        <a href="multas.html" class="nav-item"><span class="nav-icon">⚠️</span><span>Multas</span></a>
-        <div class="sidebar-section-title">Operación</div>
-        <a href="asistencia.html" class="nav-item"><span class="nav-icon">📅</span><span>Asistencia</span></a>
-        <a href="reportes.html" class="nav-item"><span class="nav-icon">📈</span><span>Reportes</span></a>
-        <a href="cierre-ciclo.html" class="nav-item"><span class="nav-icon">🔒</span><span>Cierre de Ciclo</span></a>
-        <a href="audit-log.html" class="nav-item"><span class="nav-icon">🔍</span><span>Auditoría</span></a>
-    </aside>
-    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo"><div class="ic">🏦</div><div><div class="t">Banquito</div><div class="s">Comunal</div></div></div>
+  <div class="sb-sec">Principal</div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><span class="i">📊</span>Dashboard</a>
+    <a href="socios.html"><span class="i">👥</span>Socios<span class="b" id="bSocios">0</span></a>
+    <a href="ahorros.html" class="active"><span class="i">💰</span>Ahorros</a>
+  </nav>
+  <div class="sb-sec">Créditos</div>
+  <nav class="sb-nav">
+    <a href="prestamos.html"><span class="i">📝</span>Préstamos<span class="b" id="bPrestamos">0</span></a>
+    <a href="multas.html"><span class="i">⚠️</span>Multas<span class="b" id="bMultas">0</span></a>
+  </nav>
+  <div class="sb-sec">Operación</div>
+  <nav class="sb-nav">
+    <a href="asistencia.html"><span class="i">📅</span>Asistencia</a>
+    <a href="reportes.html"><span class="i">📈</span>Reportes</a>
+    <a href="cierre-ciclo.html"><span class="i">🔄</span>Cierre</a>
+    <a href="audit-log.html"><span class="i">🛡️</span>Auditoría</a>
+  </nav>
+</aside>
+<div class="overlay" id="overlay"></div>
 
-    <main class="dash-main">
-        <div class="ahorros-banner">
-            <div class="banner-info">
-                <h1 class="banner-title">💰 Registro de Ahorros</h1>
-                <p class="banner-subtitle"><span id="bannerFecha">—</span> · Semana <strong id="bannerSemana">1</strong> · Ciclo: <strong id="bannerCiclo">—</strong></p>
-            </div>
-            <div class="banner-stats">
-                <div class="banner-stat"><span class="banner-stat-value" id="statRegistrados">0</span><span class="banner-stat-label">Registrados</span></div>
-                <div class="banner-divider"></div>
-                <div class="banner-stat"><span class="banner-stat-value" id="statRecolectado">S/ 0</span><span class="banner-stat-label">Recolectado</span></div>
-                <div class="banner-divider"></div>
-                <div class="banner-stat"><span class="banner-stat-value" id="statPendientes">0</span><span class="banner-stat-label">Pendientes</span></div>
-            </div>
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tb-l">
+      <button class="burger" id="burger">☰</button>
+      <div class="tb-title">Banquito <span>Ahorros</span></div>
+    </div>
+    <div class="tb-r">
+      <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
+      <div class="chip" id="chipBtn">
+        <div class="av" id="avText">T</div>
+        <img id="avImg" src="" alt="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover">
+        <div><div class="chip-n" id="chipName">Cargando...</div><div class="chip-r" id="chipRole">ADMIN</div></div>
+        <div class="pop" id="pop">
+          <div class="pop-i" id="popProfile">👤 Mi Perfil</div>
+          <div class="pop-i" id="popPass">🔑 Cambiar Contraseña</div>
+          <div class="pop-div"></div>
+          <div class="pop-i danger" id="popLogout">🚪 Cerrar Sesión</div>
         </div>
+      </div>
+      <button class="icon-btn danger" id="btnLogoutTop" title="Cerrar Sesión">🚪</button>
+    </div>
+  </header>
 
-        <div class="content-card week-selector">
-            <div class="week-selector-inner">
-                <button class="cal-nav-btn" id="weekPrev" title="Semana anterior">‹</button>
-                <div class="week-display">Semana <strong id="weekNumber">1</strong><span class="week-dates" id="weekDates">—</span></div>
-                <button class="cal-nav-btn" id="weekNext" title="Semana siguiente">›</button>
-                <input type="range" id="weekSlider" class="week-range" min="1" max="52" value="1">
-            </div>
-        </div>
-
-        <div class="quick-actions-bar">
-            <button class="action-btn-primary" id="btnRegistrarAhorro"><span class="action-icon">➕</span><span>Registrar Ahorro</span></button>
-            <button class="action-btn-secondary" id="btnVerReporte"><span class="action-icon">📊</span><span>Reporte Semanal Detallado</span></button>
-        </div>
-
-        <div class="filter-bar">
-            <div class="search-box">
-                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="searchInput" placeholder="Buscar socio por nombre o DNI...">
-            </div>
-            <div class="filter-pills">
-                <button class="pill active" data-filter="todos">Todos <span class="pill-count" id="countTodos">0</span></button>
-                <button class="pill" data-filter="pagados">Pagados <span class="pill-count" id="countPagados">0</span></button>
-                <button class="pill" data-filter="pendientes">Pendientes <span class="pill-count" id="countPendientes2">0</span></button>
-                <button class="pill" data-filter="tardanza">Tardanza <span class="pill-count" id="countTardanza">0</span></button>
-            </div>
-        </div>
-
-        <div class="content-card">
-            <div class="table-responsive">
-                <table class="data-table">
-                    <thead><tr><th>Socio</th><th>DNI</th><th>Monto</th><th>Método</th><th>Fecha / Hora / Admin</th><th>Estado</th><th>Acciones</th></tr></thead>
-                    <tbody id="tbodyAhorros"><tr><td colspan="7" class="empty-state">Cargando registros...</td></tr></tbody>
-                </table>
-            </div>
-        </div>
-
-        <div class="stats-row" style="margin-top: 20px;">
-            <div class="stat-mini"><div class="stat-mini-value" id="statTotalSocios">0</div><div class="stat-mini-label">Total Socios</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statPagaron">0</div><div class="stat-mini-label">Pagaron</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statNoPagaron">0</div><div class="stat-mini-label">No Pagaron</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statTardanzas">0</div><div class="stat-mini-label">Tardanzas</div></div>
-            <div class="stat-mini"><div class="stat-mini-value" id="statTotalRecolectado">S/ 0</div><div class="stat-mini-label">Recolectado</div></div>
-        </div>
-    </main>
-
-    <nav class="bottom-nav">
-        <a href="dashboard.html" class="bottom-item"><span class="bottom-icon">📊</span><span>Inicio</span></a>
-        <a href="socios.html" class="bottom-item"><span class="bottom-icon">👥</span><span>Socios</span></a>
-        <a href="ahorros.html" class="bottom-item active"><span class="bottom-icon">💰</span><span>Ahorros</span></a>
-        <button class="bottom-item" id="bottomMoreBtn"><span class="bottom-icon">⋯</span><span>Más</span></button>
-    </nav>
-    <div class="sheet-backdrop" id="sheetBackdrop"></div>
-    <div class="bottom-sheet" id="bottomSheet">
-        <div class="sheet-handle"></div><div class="sheet-title">Más Opciones</div>
-        <a href="prestamos.html" class="sheet-item"><span>🏦</span> Préstamos</a>
-        <a href="multas.html" class="sheet-item"><span>⚠️</span> Multas</a>
-        <a href="asistencia.html" class="sheet-item"><span>📅</span> Asistencia</a>
-        <a href="reportes.html" class="sheet-item"><span>📈</span> Reportes</a>
-        <a href="cierre-ciclo.html" class="sheet-item"><span>🔒</span> Cierre de Ciclo</a>
-        <a href="audit-log.html" class="sheet-item"><span>🔍</span> Auditoría</a>
+  <div class="wrap">
+    <!-- STATS -->
+    <div class="stats">
+      <div class="stat s1"><div class="n" id="statTotal">0</div><div class="l">Total Socios</div></div>
+      <div class="stat s2"><div class="n" id="statPagaron">0</div><div class="l">Pagaron</div></div>
+      <div class="stat s3"><div class="n" id="statNoPagaron">0</div><div class="l">No Pagaron</div></div>
+      <div class="stat s4"><div class="n" id="statTardanzas">0</div><div class="l">Tardanzas</div></div>
+      <div class="stat s5"><div class="n" id="statRecolectado">S/ 0</div><div class="l">Recolectado</div></div>
     </div>
 
-    <!-- MODALES (Igual que antes) -->
-    <div class="modal-backdrop" id="modalAhorro">
-        <div class="modal-card modal-large">
-            <div class="modal-header"><h2>➕ Registrar Ahorro</h2><button class="modal-close" id="closeModalAhorro">✕</button></div>
-            <div class="modal-body">
-                <form id="formAhorro">
-                    <div class="form-group">
-                        <label>Socio *</label>
-                        <div class="socio-search">
-                            <span class="socio-search-icon">🔍</span>
-                            <input type="text" id="socioSearch" placeholder="Buscar por nombre o DNI..." autocomplete="off">
-                            <div class="socio-results" id="socioResults"></div>
-                        </div>
-                        <div class="socio-chip" id="socioChip">
-                            <div class="socio-chip-avatar" id="chipAvatar">A</div>
-                            <div class="socio-chip-info"><div class="socio-chip-name" id="chipName">—</div><div class="socio-chip-dni" id="chipDni">—</div></div>
-                            <button type="button" class="socio-chip-remove" id="chipRemove">✕</button>
-                        </div>
-                        <input type="hidden" id="ahorroSocio">
-                    </div>
-                    <div class="form-group">
-                        <label>Fecha de la Reunión *</label>
-                        <div class="calendario-container">
-                            <div class="cal-header">
-                                <button type="button" class="cal-nav-btn" id="calPrev">‹</button>
-                                <div class="cal-title" id="calTitle">—</div>
-                                <button type="button" class="cal-nav-btn" id="calNext">›</button>
-                            </div>
-                            <div class="cal-weekdays">
-                                <div class="cal-weekday">Lun</div><div class="cal-weekday">Mar</div><div class="cal-weekday">Mié</div>
-                                <div class="cal-weekday">Jue</div><div class="cal-weekday">Vie</div><div class="cal-weekday">Sáb</div><div class="cal-weekday">Dom</div>
-                            </div>
-                            <div class="cal-grid" id="calGrid"></div>
-                            <div class="cal-resumen" id="calResumen" style="display:none;">
-                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resSemanaMes">—</div><div class="cal-resumen-label">Sem. del Mes</div></div>
-                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resSemanaCiclo">—</div><div class="cal-resumen-label">Sem. del Ciclo</div></div>
-                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resMes">—</div><div class="cal-resumen-label">Mes</div></div>
-                                <div class="cal-resumen-item"><div class="cal-resumen-value" id="resAnio">—</div><div class="cal-resumen-label">Año</div></div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label>Monto (S/) *</label>
-                        <input type="number" id="ahorroMonto" min="20" step="0.01" required placeholder="Mínimo S/ 20.00">
-                        <small class="field-hint">💡 Mínimo S/ 20.00 · máximo ilimitado (ahorro voluntario)</small>
-                    </div>
-                    <div class="form-group">
-                        <label>Método de Pago *</label>
-                        <select id="ahorroMetodo" required>
-                            <option value="Efectivo">💵 Efectivo</option>
-                            <option value="Yape">📱 Yape</option>
-                            <option value="Plin">📱 Plin</option>
-                            <option value="Transferencia">🏦 Transferencia</option>
-                        </select>
-                    </div>
-                    <div class="form-group" id="grupoOperacion" style="display:none;">
-                        <label>Número de Operación *</label>
-                        <input type="text" id="ahorroOperacion" placeholder="Ej: 123456789">
-                    </div>
-                    <div class="form-group">
-                        <label>Aval / Garante (opcional)</label>
-                        <input type="text" id="ahorroAval" placeholder="Nombre del socio que avala">
-                    </div>
-                    <div class="form-group">
-                        <label>Observaciones</label>
-                        <textarea id="ahorroObservaciones" rows="2" placeholder="Notas adicionales (opcional)"></textarea>
-                    </div>
-                    <div class="info-box" id="infoTardanza" style="display:none;">
-                        <strong>⏰ Aviso de Tardanza:</strong>
-                        <p>Es después de las 09:15 AM. Se aplicará multa automática de S/ 5.00 (Regla N°1 del manual).</p>
-                    </div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn-secondary" id="cancelModalAhorro">Cancelar</button>
-                        <button type="submit" class="btn-primary" id="saveAhorroBtn">Registrar Ahorro</button>
-                    </div>
-                </form>
-            </div>
+    <!-- SELECTOR SEMANA -->
+    <div class="week-selector">
+      <div class="week-info">
+        <button class="week-nav" id="weekPrev">‹</button>
+        <div>
+          <div class="week-label">Semana <span id="weekNum">1</span></div>
+          <div class="week-range" id="weekRange">—</div>
         </div>
+        <button class="week-nav" id="weekNext">›</button>
+      </div>
+      <div class="week-progress">
+        <div class="week-dot"></div>
+        <div class="week-track"><div class="week-fill" id="weekFill" style="width:25%"></div></div>
+      </div>
+      <div class="week-actions">
+        <button class="btn p" id="btnRegistrar">➕ Registrar Ahorro</button>
+      </div>
     </div>
 
-    <div class="modal-backdrop" id="modalDetalleAhorro">
-        <div class="modal-card">
-            <div class="modal-header"><h2>📋 Detalle del Ahorro</h2><button class="modal-close" id="closeModalDetalle">✕</button></div>
-            <div class="modal-body" id="detalleAhorroBody"></div>
+    <!-- TABLA -->
+    <div class="table-card">
+      <div class="table-head">
+        <h3>Registro de Ahorros</h3>
+        <div class="search-box">
+          <span class="ic">🔍</span>
+          <input type="text" id="searchSocio" placeholder="Buscar por nombre o DNI...">
         </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Socio</th>
+              <th>DNI</th>
+              <th>Monto</th>
+              <th>Fecha</th>
+              <th>Tipo Pago</th>
+              <th>Estado</th>
+              <th style="text-align:right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyAhorros">
+            <tr><td colspan="7" class="empty">Cargando...</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
+  </div>
+</div>
 
-    <div class="modal-backdrop" id="modalReporte">
-        <div class="modal-card modal-xlarge">
-            <div class="modal-header"><h2>📊 Reporte Semanal Detallado</h2><button class="modal-close" id="closeModalReporte">✕</button></div>
-            <div class="modal-body">
-                <div class="report-week-bar">
-                    <button class="cal-nav-btn" id="repWeekPrev">‹</button>
-                    <div class="report-week-title">Semana <span id="repWeekNum">1</span></div>
-                    <button class="cal-nav-btn" id="repWeekNext">›</button>
-                    <input type="range" id="repWeekSlider" class="week-range" min="1" max="52" value="1">
-                    <button class="btn-small" id="repExportCsv">⬇️ CSV</button>
-                </div>
-                <div id="repKpis" class="stats-row" style="margin-top:0;"></div>
-                <div id="repAhorros" class="report-section"></div>
-                <div id="repMultas" class="report-section"></div>
-                <div id="repDeudas" class="report-section"></div>
-                <div id="repPendientes" class="report-section"></div>
-            </div>
+<!-- MODAL REGISTRAR AHORRO -->
+<div class="modal" id="modalAhorro">
+  <div class="m-box">
+    <div class="m-head">
+      <h3>➕ Registrar Ahorro</h3>
+      <button class="m-x" data-close>✕</button>
+    </div>
+    <div class="m-body">
+      <!-- BUSCADOR DE SOCIO -->
+      <div class="fg">
+        <label>Socio *</label>
+        <div class="socio-search-wrap">
+          <span class="socio-search-icon">🔍</span>
+          <input type="text" class="socio-search" id="socioSearch" placeholder="Buscar por nombre o DNI..." autocomplete="off">
+          <div class="socio-results" id="socioResults"></div>
         </div>
-    </div>
+        <input type="hidden" id="ahorroSocio">
+      </div>
 
-    <script src="../js/supabase-client.js"></script>
-<script src="../js/modal-global.js"></script>
-<link rel="stylesheet" href="../css/redesign.css">
-<script src="../js/ui-fix.js"></script>
-<script src="../js/ui-master.js"></script>
-    <script src="../js/admin/global-ui.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/modal.js"></script>
-    <script src="../js/admin/ahorros.js"></script>
+      <!-- TARJETA INFO SOCIO -->
+      <div class="socio-info-card" id="socioInfoCard">
+        <div class="socio-info-head">
+          <div class="socio-info-av" id="socioInfoAv">?</div>
+          <div>
+            <div class="socio-info-name" id="socioInfoName">—</div>
+            <div class="socio-info-dni" id="socioInfoDni">—</div>
+          </div>
+        </div>
+        <div class="socio-info-grid">
+          <div class="socio-info-item"><div class="lbl">Estado</div><div class="val" id="socioInfoEstado">—</div></div>
+          <div class="socio-info-item"><div class="lbl">Total Ahorrado</div><div class="val big" id="socioInfoTotal">S/ 0.00</div></div>
+          <div class="socio-info-item"><div class="lbl">Semanas Pagadas</div><div class="val ok" id="socioInfoSemanas">0</div></div>
+          <div class="socio-info-item"><div class="lbl">Promedio</div><div class="val" id="socioInfoPromedio">S/ 0.00</div></div>
+        </div>
+      </div>
+
+      <!-- CALENDARIO -->
+      <div class="fg">
+        <label>Fecha de la reunión *</label>
+        <div class="cal" id="calendar"></div>
+        <input type="hidden" id="ahorroFecha">
+      </div>
+
+      <!-- MONTO -->
+      <div class="fg">
+        <label>Monto (S/) *</label>
+        <input type="number" id="ahorroMonto" placeholder="Mínimo S/ 20.00" min="20" step="0.01">
+      </div>
+
+      <!-- TIPO DE PAGO -->
+      <div class="fg">
+        <label>Tipo de Pago *</label>
+        <div class="pay-options" id="payOptions">
+          <div class="pay-opt sel" data-pay="efectivo"><span class="em">💵</span>Efectivo</div>
+          <div class="pay-opt" data-pay="yape"><span class="em">📱</span>Yape</div>
+          <div class="pay-opt" data-pay="plin"><span class="em">💳</span>Plin</div>
+          <div class="pay-opt" data-pay="transferencia"><span class="em">🏦</span>Transf.</div>
+        </div>
+        <input type="hidden" id="ahorroMetodo" value="efectivo">
+      </div>
+
+      <!-- VOUCHER (solo si no es efectivo) -->
+      <div class="fg voucher-wrap" id="voucherWrap">
+        <label id="voucherLabel">Número de Operación / Voucher *</label>
+        <input type="text" id="ahorroVoucher" placeholder="Ej: 0012345678">
+      </div>
+
+      <!-- OBSERVACIONES -->
+      <div class="fg">
+        <label>Observaciones</label>
+        <input type="text" id="ahorroObs" placeholder="Opcional">
+      </div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cancelar</button>
+      <button class="btn p" id="saveAhorro">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PERFIL -->
+<div class="modal" id="modalPerfil">
+  <div class="m-box">
+    <div class="m-head"><h3>👤 Mi Perfil</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <div style="text-align:center;margin-bottom:20px">
+        <div class="av" id="mAv" style="width:72px;height:72px;font-size:1.6rem;margin:0 auto 10px">T</div>
+        <div style="font-weight:700;font-size:1.1rem" id="mName">—</div>
+        <div style="font-size:.75rem;color:var(--tx3);text-transform:uppercase;letter-spacing:1px" id="mRole">ADMIN</div>
+      </div>
+      <div class="fg"><label>Nombres</label><input id="pNombres"></div>
+      <div class="fg"><label>Apellidos</label><input id="pApellidos"></div>
+      <div class="fg"><label>Celular</label><input id="pCelular"></div>
+      <div class="fg"><label>Dirección</label><input id="pDireccion"></div>
+    </div>
+    <div class="m-foot"><button class="btn g" data-close>Cancelar</button><button class="btn p" id="savePerfil">💾 Guardar</button></div>
+  </div>
+</div>
+
+<script src="../js/supabase-client.js"></script>
+<script>
+// ===== CONEXIÓN DIRECTA =====
+const SB_URL='https://egodbeftzzwfszeowzze.supabase.co';
+const SB_KEY='sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+async function sbGet(t,q=''){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/'+t+'?'+q,{headers:H});
+    if(!r.ok){console.warn('SB',t,r.status);return [];}
+    const d=await r.json();
+    return Array.isArray(d)?d:[];
+  }catch(e){console.warn('SB err',t,e);return [];}
+}
+async function sbInsert(t,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t,{method:'POST',headers:{...H,'Prefer':'return=representation'},body:JSON.stringify(data)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Error insert');}
+  const d=await r.json();return Array.isArray(d)?d[0]:d;
+}
+async function sbUpdate(t,id,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'PATCH',headers:H,body:JSON.stringify(data)});
+  if(!r.ok)throw new Error('Error update');
+}
+const $=id=>document.getElementById(id);
+const money=v=>'S/ '+(Number(v)||0).toFixed(2);
+
+// ✅ HELPERS PARA EVITAR ERROR DE ZONA HORARIA
+const toISODate = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+};
+const toISOTime = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+};
+
+let currentUser=null, allSocios=[], allAhorros=[], currentWeek=1, selectedDate=null, selectedSocio=null, selectedPay='efectivo';
+
+const PAY_ICON={efectivo:'💵',yape:'📱',plin:'💳',transferencia:'🏦'};
+
+// ===== TOAST =====
+function toast(title,msg,type='info',cb){
+  const t=document.createElement('div');t.className='modal';
+  t.innerHTML=`<div class="m-box" style="max-width:400px;text-align:center">
+    <div class="m-head" style="background:${type==='error'?'linear-gradient(135deg,#ef4444,#dc2626)':type==='success'?'linear-gradient(135deg,#10b981,#059669)':'var(--grad)'}">
+      <h3>${title}</h3><button class="m-x" onclick="this.closest('.modal').remove()">✕</button>
+    </div>
+    <div class="m-body"><p style="margin:0;color:var(--tx)">${msg}</p></div>
+    <div class="m-foot"><button class="btn p" onclick="this.closest('.modal').remove();${cb?'('+cb.toString()+')()':''}">Aceptar</button></div>
+  </div>`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.classList.add('on'),10);
+}
+window.alert=function(m){const ty=/✅|🎉/.test(m)?'success':/❌/.test(m)?'error':/⚠️/.test(m)?'warning':'info';toast(ty==='success'?'¡Éxito!':ty==='error'?'Error':ty==='warning'?'Atención':'Información',String(m).replace(/^[✅❌⚠️🎉ℹ️]\s*/,''),ty)};
+
+// ===== INICIO =====
+document.addEventListener('DOMContentLoaded',()=>{
+  const stored=localStorage.getItem('currentUser');
+  if(!stored){location.href='../index.html';return}
+  try{currentUser=JSON.parse(stored)}catch(e){localStorage.removeItem('currentUser');location.href='../index.html';return}
+  if(currentUser.rol!=='admin'){location.href='../socio/dashboard.html';return}
+  initUI();initTheme();initNav();initWeek();initCalendar();loadData();
+});
+
+function initUI(){
+  $('chipName').textContent=`${currentUser.nombres} ${currentUser.apellidos}`;
+  $('chipRole').textContent=(currentUser.cargo||'ADMIN').toUpperCase();
+  const av=$('avText'),img=$('avImg');
+  if(currentUser.foto_url){img.src=currentUser.foto_url;img.style.display='block';av.style.display='none'}
+  else{av.textContent=(currentUser.nombres||'?').charAt(0).toUpperCase()}
+}
+
+function initTheme(){
+  if(localStorage.getItem('bc_theme')==='dark'){document.body.classList.add('dark');$('themeToggle').textContent='☀️'}
+  $('themeToggle').addEventListener('click',()=>{
+    document.body.classList.toggle('dark');
+    const d=document.body.classList.contains('dark');
+    $('themeToggle').textContent=d?'☀️':'🌙';
+    localStorage.setItem('bc_theme',d?'dark':'light');
+  });
+}
+
+function initNav(){
+  const sb=$('sidebar'),ov=$('overlay');
+  $('burger').addEventListener('click',()=>{sb.classList.add('open');ov.classList.add('on')});
+  ov.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on')});
+  sb.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on')}));
+  $('chipBtn').addEventListener('click',e=>{e.stopPropagation();$('pop').classList.toggle('on')});
+  document.addEventListener('click',()=>$('pop').classList.remove('on'));
+  $('popProfile').addEventListener('click',()=>{$('pop').classList.remove('on');openModal('modalPerfil')});
+  $('popLogout').addEventListener('click',()=>{$('pop').classList.remove('on');doLogout()});
+  $('btnLogoutTop').addEventListener('click',doLogout);
+  $('btnRegistrar').addEventListener('click',()=>openModal('modalAhorro'));
+  $('weekPrev').addEventListener('click',()=>changeWeek(-1));
+  $('weekNext').addEventListener('click',()=>changeWeek(1));
+  $('searchSocio').addEventListener('input',e=>renderTabla(e.target.value.toLowerCase()));
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{
+    const m=e.target.closest('.modal');if(m)m.classList.remove('on');
+  }));
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on')}));
+  $('saveAhorro').addEventListener('click',guardarAhorro);
+  $('savePerfil').addEventListener('click',guardarPerfil);
+
+  // Buscador de socio
+  $('socioSearch').addEventListener('input',e=>buscarSocio(e.target.value));
+  $('socioSearch').addEventListener('focus',()=>{if($('socioSearch').value.length>0)buscarSocio($('socioSearch').value)});
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.socio-search-wrap'))$('socioResults').classList.remove('show');
+  });
+
+  // Tipo de pago
+  $('payOptions').querySelectorAll('.pay-opt').forEach(opt=>{
+    opt.addEventListener('click',()=>{
+      $('payOptions').querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('sel'));
+      opt.classList.add('sel');
+      selectedPay=opt.dataset.pay;
+      $('ahorroMetodo').value=selectedPay;
+      if(selectedPay==='efectivo'){
+        $('voucherWrap').classList.remove('show');
+        $('ahorroVoucher').value='';
+      }else{
+        $('voucherWrap').classList.add('show');
+        const lbl={yape:'Código Yape / Captura',plin:'Código Plin',transferencia:'N° de Operación / Voucher'};
+        $('voucherLabel').textContent=lbl[selectedPay]+' *';
+        $('ahorroVoucher').focus();
+      }
+    });
+  });
+}
+
+function doLogout(){
+  if(confirm('¿Cerrar sesión?')){localStorage.removeItem('currentUser');location.href='../index.html'}
+}
+
+// ===== BUSCADOR DE SOCIO =====
+function buscarSocio(q){
+  const results=$('socioResults');
+  q=q.trim().toLowerCase();
+  if(!q){results.classList.remove('show');results.innerHTML='';return}
+  const matches=allSocios.filter(s=>{
+    const n=`${s.nombres} ${s.apellidos}`.toLowerCase();
+    return n.includes(q)||(s.dni||'').includes(q);
+  }).slice(0,8);
+  if(!matches.length){
+    results.innerHTML='<div class="socio-empty">No se encontraron socios</div>';
+  }else{
+    results.innerHTML=matches.map(s=>{
+      const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+      const estado=(s.estado||'activo').toLowerCase();
+      return `<div class="socio-result" data-id="${s.id}">
+        <div class="mini-av">${s.foto_url?`<img src="${s.foto_url}">`:inicial}</div>
+        <div class="info">
+          <div class="name">${s.nombres||''} ${s.apellidos||''}</div>
+          <div class="dni">DNI: ${s.dni||'—'}</div>
+        </div>
+        <span class="estado ${estado}">${estado}</span>
+      </div>`;
+    }).join('');
+    results.querySelectorAll('.socio-result').forEach(el=>{
+      el.addEventListener('click',()=>seleccionarSocio(el.dataset.id));
+    });
+  }
+  results.classList.add('show');
+}
+
+function seleccionarSocio(id){
+  const s=allSocios.find(x=>x.id===id);
+  if(!s)return;
+  selectedSocio=s;
+  $('ahorroSocio').value=s.id;
+  $('socioSearch').value=`${s.nombres} ${s.apellidos} (${s.dni||''})`;
+  $('socioResults').classList.remove('show');
+  mostrarInfoSocio(s);
+}
+
+function mostrarInfoSocio(s){
+  const ahorrosSocio=allAhorros.filter(a=>a.usuario_id===s.id);
+  const total=ahorrosSocio.reduce((sum,a)=>sum+(parseFloat(a.monto)||0),0);
+  const semanas=ahorrosSocio.length;
+  const promedio=semanas>0?total/semanas:0;
+  const estado=(s.estado||'activo').toLowerCase();
+  const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+
+  $('socioInfoAv').innerHTML=s.foto_url?`<img src="${s.foto_url}">`:inicial;
+  $('socioInfoName').textContent=`${s.nombres||''} ${s.apellidos||''}`;
+  $('socioInfoDni').textContent=`DNI: ${s.dni||'—'}`;
+  $('socioInfoEstado').textContent=estado.toUpperCase();
+  $('socioInfoEstado').className='val '+(estado==='activo'?'ok':estado==='congelado'?'warn':'err');
+  $('socioInfoTotal').textContent=money(total);
+  $('socioInfoSemanas').textContent=semanas;
+  $('socioInfoPromedio').textContent=money(promedio);
+  $('socioInfoCard').classList.add('show');
+}
+
+function limpiarSocioSeleccionado(){
+  selectedSocio=null;
+  $('ahorroSocio').value='';
+  $('socioSearch').value='';
+  $('socioInfoCard').classList.remove('show');
+}
+
+// ===== CALENDARIO =====
+function initCalendar(){renderCalendar()}
+
+function renderCalendar(){
+  const cal=$('calendar');if(!cal)return;
+  const hoy=new Date();
+  const year=hoy.getFullYear(),month=hoy.getMonth();
+  const firstDay=new Date(year,month,1);
+  const lastDay=new Date(year,month+1,0);
+  const startDow=(firstDay.getDay()+6)%7;
+  const monthName=firstDay.toLocaleDateString('es-PE',{month:'long',year:'numeric'});
+  const dows=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+  let html=`<div class="cal-head"><button onclick="navMonth(-1)">‹</button><div class="month">${monthName}</div><button onclick="navMonth(1)">›</button></div>`;
+  html+='<div class="cal-grid">';
+  dows.forEach(d=>html+=`<div class="cal-dow">${d}</div>`);
+  for(let i=0;i<startDow;i++)html+='<div class="cal-day other"></div>';
+  for(let d=1;d<=lastDay.getDate();d++){
+    const date=new Date(year,month,d);
+    const isToday=date.toDateString()===hoy.toDateString();
+    const isSelected=selectedDate&&date.toDateString()===selectedDate.toDateString();
+    let cls='cal-day';
+    if(isToday)cls+=' today';
+    if(isSelected)cls+=' selected';
+    html+=`<div class="${cls}" onclick="selectDate(${year},${month},${d})">${d}</div>`;
+  }
+  html+='</div>';
+  cal.innerHTML=html;
+}
+
+window.navMonth=function(delta){
+  const cal=$('calendar');
+  const monthLabel=cal.querySelector('.month');
+  const [mon,yr]=monthLabel.textContent.split(' ');
+  const months=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  let m=months.indexOf(mon.toLowerCase());if(m<0)m=0;
+  let y=parseInt(yr);
+  m+=delta;
+  if(m<0){m=11;y--}if(m>11){m=0;y++}
+  const firstDay=new Date(y,m,1);
+  const lastDay=new Date(y,m+1,0);
+  const startDow=(firstDay.getDay()+6)%7;
+  monthLabel.textContent=firstDay.toLocaleDateString('es-PE',{month:'long',year:'numeric'});
+  const dows=['LUN','MAR','MIÉ','JUE','VIE','SÁB','DOM'];
+  let html=`<div class="cal-head"><button onclick="navMonth(-1)">‹</button><div class="month">${monthLabel.textContent}</div><button onclick="navMonth(1)">›</button></div>`;
+  html+='<div class="cal-grid">';
+  dows.forEach(d=>html+=`<div class="cal-dow">${d}</div>`);
+  for(let i=0;i<startDow;i++)html+='<div class="cal-day other"></div>';
+  for(let d=1;d<=lastDay.getDate();d++){
+    const date=new Date(y,m,d);
+    const hoy=new Date();
+    const isToday=date.toDateString()===hoy.toDateString();
+    const isSelected=selectedDate&&date.toDateString()===selectedDate.toDateString();
+    let cls='cal-day';
+    if(isToday)cls+=' today';
+    if(isSelected)cls+=' selected';
+    html+=`<div class="${cls}" onclick="selectDate(${y},${m},${d})">${d}</div>`;
+  }
+  html+='</div>';
+  cal.innerHTML=html;
+}
+
+window.selectDate=function(y,m,d){
+  selectedDate=new Date(y,m,d);
+  $('ahorroFecha').value=selectedDate.toISOString().split('T')[0];
+  renderCalendar();
+}
+
+// ===== SEMANA =====
+function getWeekDates(weekNum){
+  const year=2026;const jan1=new Date(year,0,1);
+  const start=new Date(jan1);start.setDate(jan1.getDate()+(weekNum-1)*7);
+  const end=new Date(start);end.setDate(start.getDate()+6);
+  return {start,end};
+}
+
+function initWeek(){
+  const hoy=new Date();
+  const jan1=new Date(2026,0,1);
+  currentWeek=Math.ceil((hoy-jan1)/(7*86400000))+1;
+  if(currentWeek<1)currentWeek=1;if(currentWeek>52)currentWeek=52;
+  updateWeekUI();
+}
+
+function changeWeek(delta){
+  currentWeek+=delta;
+  if(currentWeek<1)currentWeek=1;if(currentWeek>52)currentWeek=52;
+  updateWeekUI();
+  renderTabla($('searchSocio').value.toLowerCase());
+}
+
+function updateWeekUI(){
+  $('weekNum').textContent=currentWeek;
+  const {start,end}=getWeekDates(currentWeek);
+  const opts={day:'2-digit',month:'short'};
+  $('weekRange').textContent=`${start.toLocaleDateString('es-PE',opts)} → ${end.toLocaleDateString('es-PE',opts)}`;
+  $('weekFill').style.width=((currentWeek/52)*100)+'%';
+  $('weekPrev').disabled=currentWeek<=1;
+  $('weekNext').disabled=currentWeek>=52;
+}
+
+// ===== MODAL =====
+function openModal(id){
+  if(id==='modalPerfil'){
+    $('mName').textContent=`${currentUser.nombres} ${currentUser.apellidos}`;
+    $('mRole').textContent=(currentUser.cargo||'ADMIN').toUpperCase();
+    const ma=$('mAv');
+    if(currentUser.foto_url)ma.innerHTML=`<img src="${currentUser.foto_url}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+    else ma.textContent=(currentUser.nombres||'?').charAt(0).toUpperCase();
+    $('pNombres').value=currentUser.nombres||'';$('pApellidos').value=currentUser.apellidos||'';
+    $('pCelular').value=currentUser.celular||'';$('pDireccion').value=currentUser.direccion||'';
+  }
+  if(id==='modalAhorro'){
+    limpiarSocioSeleccionado();
+    selectedDate=null;
+    $('ahorroMonto').value='';
+    $('ahorroObs').value='';
+    // reset tipo de pago a efectivo
+    selectedPay='efectivo';
+    $('ahorroMetodo').value='efectivo';
+    $('ahorroVoucher').value='';
+    $('voucherWrap').classList.remove('show');
+    $('payOptions').querySelectorAll('.pay-opt').forEach(o=>o.classList.remove('sel'));
+    $('payOptions').querySelector('[data-pay="efectivo"]').classList.add('sel');
+    renderCalendar();
+  }
+  $(id).classList.add('on');
+}
+
+async function guardarPerfil(){
+  const btn=$('savePerfil');btn.disabled=true;btn.textContent='Guardando...';
+  try{
+    const upd={nombres:$('pNombres').value.trim(),apellidos:$('pApellidos').value.trim(),celular:$('pCelular').value.trim(),direccion:$('pDireccion').value.trim()};
+    if(!upd.nombres||!upd.apellidos)throw new Error('Nombres y apellidos obligatorios');
+    await sbUpdate('usuarios',currentUser.id,upd);
+    Object.assign(currentUser,upd);localStorage.setItem('currentUser',JSON.stringify(currentUser));
+    $('chipName').textContent=`${currentUser.nombres} ${currentUser.apellidos}`;
+    $('modalPerfil').classList.remove('on');
+    toast('Perfil Actualizado','Tus datos se guardaron correctamente.','success');
+  }catch(e){toast('Error al Guardar',e.message,'error')}
+  finally{btn.disabled=false;btn.textContent='💾 Guardar'}
+}
+
+// ===== CARGA DE DATOS =====
+async function loadData(){
+  try{
+    allSocios=await sbGet('usuarios','rol=eq.socio&select=id,dni,nombres,apellidos,estado,foto_url');
+    allAhorros=await sbGet('ahorros','select=id,usuario_id,monto,fecha,semana_numero,estado,metodo_pago,numero_operacion');
+    $('bSocios').textContent=allSocios.length;
+    renderStats();
+    renderTabla('');
+  }catch(e){console.error(e)}
+}
+
+function renderStats(){
+  const {start,end}=getWeekDates(currentWeek);
+  const startStr=start.toISOString().split('T')[0];
+  const endStr=end.toISOString().split('T')[0];
+  const ahorrosSemana=allAhorros.filter(a=>a.fecha>=startStr&&a.fecha<=endStr);
+  const sociosConAhorro=new Set(ahorrosSemana.map(a=>a.usuario_id));
+  const pagaron=sociosConAhorro.size;
+  const noPagaron=allSocios.length-pagaron;
+  const tardanzas=ahorrosSemana.filter(a=>a.estado==='tardanza').length;
+  const total=ahorrosSemana.reduce((s,a)=>s+(parseFloat(a.monto)||0),0);
+  $('statTotal').textContent=allSocios.length;
+  $('statPagaron').textContent=pagaron;
+  $('statNoPagaron').textContent=noPagaron;
+  $('statTardanzas').textContent=tardanzas;
+  $('statRecolectado').textContent=money(total);
+}
+
+function renderTabla(search){
+  const tb=$('tbodyAhorros');if(!tb)return;
+  const {start,end}=getWeekDates(currentWeek);
+  const startStr=start.toISOString().split('T')[0];
+  const endStr=end.toISOString().split('T')[0];
+  const ahorrosSemana=allAhorros.filter(a=>a.fecha>=startStr&&a.fecha<=endStr);
+  const mapAhorros={};
+  ahorrosSemana.forEach(a=>{mapAhorros[a.usuario_id]=a});
+  let list=allSocios;
+  if(search)list=list.filter(s=>{
+    const n=`${s.nombres} ${s.apellidos}`.toLowerCase();
+    return n.includes(search)||(s.dni||'').includes(search);
+  });
+  if(!list.length){tb.innerHTML='<tr><td colspan="7" class="empty">📭 Sin socios</td></tr>';return}
+  tb.innerHTML=list.map(s=>{
+    const a=mapAhorros[s.id];
+    const inicial=(s.nombres||'?').charAt(0).toUpperCase();
+    const estado=a?(a.estado==='tardanza'?'tardanza':a.estado==='exonerado'?'exonerado':'pagado'):'pendiente';
+    const badgeCls=estado==='pagado'?'pagado':estado==='tardanza'?'tardanza':estado==='exonerado'?'exonerado':'pendiente';
+    const mp=a?(a.metodo_pago||'efectivo'):'—';
+    const payHtml=a?`<span class="pay-badge ${mp}">${PAY_ICON[mp]||'💵'} ${mp}</span>${a.numero_operacion?`<span class="voucher-txt">🧾 ${a.numero_operacion}</span>`:''}`:'—';
+    return `<tr>
+      <td><div class="socio-cell"><div class="socio-av">${s.foto_url?`<img src="${s.foto_url}">`:inicial}</div><div class="socio-name">${s.nombres||''} ${s.apellidos||''}</div></div></td>
+      <td><span class="socio-dni">${s.dni||'—'}</span></td>
+      <td style="font-weight:700;color:var(--ok)">${a?money(a.monto):'—'}</td>
+      <td>${a?a.fecha:'—'}</td>
+      <td>${payHtml}</td>
+      <td><span class="badge ${badgeCls}">${estado.toUpperCase()}</span></td>
+      <td style="text-align:right"><div class="action-btns">
+        ${!a?`<button class="action-btn plus" onclick="registrarDirecto('${s.id}')" title="Registrar">＋</button>`:''}
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+window.registrarDirecto=function(socioId){
+  openModal('modalAhorro');
+  setTimeout(()=>seleccionarSocio(socioId),150);
+}
+
+async function guardarAhorro(){
+  const btn=$('saveAhorro');btn.disabled=true;btn.textContent='Guardando...';
+  try{
+    const socioId=$('ahorroSocio').value;
+    const fecha=$('ahorroFecha').value;
+    const monto=parseFloat($('ahorroMonto').value)||0;
+    const obs=$('ahorroObs').value.trim();
+    const metodo=$('ahorroMetodo').value;
+    const voucher=$('ahorroVoucher').value.trim();
+    if(!socioId)throw new Error('Selecciona un socio (usa el buscador)');
+    if(!fecha)throw new Error('Selecciona una fecha en el calendario');
+    if(monto<20)throw new Error('El monto mínimo es S/ 20.00');
+    if(metodo!=='efectivo'&&!voucher)throw new Error('Ingresa el número de operación/voucher');
+    const ahora=new Date();
+    const semanaNum=currentWeek;
+    const esTardanza=ahora.getHours()>=9&&(ahora.getHours()>9||ahora.getMinutes()>15);
+    
+    // ✅ INSERT CORREGIDO: Usa formatos ISO seguros para Supabase
+    await sbInsert('ahorros',{
+      usuario_id:socioId,
+      monto,
+      fecha,                    // "2026-12-22" (ya viene correcto del calendario)
+      semana_numero:semanaNum,
+      estado:esTardanza?'tardanza':'pagado',
+      metodo_pago:metodo,
+      numero_operacion:voucher||null,
+      hora_registro:toISOTime(),// "02:50:00" en lugar de "2:50 a. m."
+      observaciones:obs||null,
+      registrado_por:currentUser.id
+    });
+    
+    toast('Ahorro Registrado',`✅ ${money(monto)} vía ${metodo.toUpperCase()} registrado correctamente.`,'success');
+    $('modalAhorro').classList.remove('on');
+    await loadData();
+  }catch(e){toast('Error',e.message,'error')}
+  finally{btn.disabled=false;btn.textContent='💾 Guardar'}
+}
+</script>
 </body>
 </html>
-
-
-
-

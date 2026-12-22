@@ -1,390 +1,503 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mi Panel Socio | Banquito Comunal</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../css/dashboard.css">
-    <link rel="stylesheet" href="../css/ahorros.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Panel · Banquito Comunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --p1:#7c3aed;--p2:#a855f7;--grad:linear-gradient(135deg,#7c3aed,#a855f7);
+  --bg:#0f172a;--card:#1e293b;--card2:#263149;--tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+  --line:#334155;--ok:#10b981;--warn:#f59e0b;--err:#ef4444;--blue:#3b82f6;--gold:#fbbf24;
+  --r:16px;--sh:0 4px 14px rgba(0,0,0,.4);--glow:0 8px 24px rgba(124,58,237,.3);
+  --mono:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter',system-ui,sans-serif}
+body{background:var(--bg);color:var(--tx);min-height:100vh}
+a{text-decoration:none;color:inherit}
+::-webkit-scrollbar{width:7px;height:7px}::-webkit-scrollbar-thumb{background:var(--p2);border-radius:7px}
+
+/* ===== TOPBAR ORDENADO (igual que admin) ===== */
+.topbar{position:sticky;top:0;z-index:90;height:62px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 20px;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tb-l{display:flex;align-items:center;gap:12px;min-width:0}
+.tb-r{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.burger{display:none;background:var(--card2);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:10px;font-size:1.3rem;cursor:pointer;align-items:center;justify-content:center}
+.tb-title{font-size:1.05rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-title span{color:var(--p2)}
+.icon-btn{background:var(--card2);border:1px solid var(--line);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.15rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:.2s}
+.icon-btn:hover{border-color:var(--p1);color:var(--p1);transform:translateY(-2px)}
+.icon-btn.danger{background:rgba(239,68,68,.1);color:var(--err);border-color:rgba(239,68,68,.3)}
+.icon-btn.danger:hover{background:var(--err);color:#fff}
+.chip{display:flex;align-items:center;gap:10px;background:var(--card2);border:1px solid var(--line);padding:5px 14px 5px 5px;border-radius:999px;cursor:pointer;position:relative;transition:.2s}
+.chip:hover{border-color:var(--p1)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:.9rem;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0}
+.av img{width:100%;height:100%;object-fit:cover}
+.chip-n{font-size:.85rem;font-weight:700}.chip-r{font-size:.65rem;color:var(--tx3);text-transform:uppercase}
+.pop{position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.4);min-width:210px;padding:6px;z-index:250;opacity:0;pointer-events:none;transform:translateY(-8px);transition:.2s}
+.pop.on{opacity:1;pointer-events:auto;transform:translateY(0)}
+.pop-i{padding:11px 14px;border-radius:9px;font-size:.88rem;color:var(--tx);cursor:pointer;display:flex;align-items:center;gap:10px;font-weight:500}
+.pop-i:hover{background:var(--card2);color:var(--p1)}
+.pop-i.danger:hover{background:rgba(239,68,68,.1);color:var(--err)}
+.pop-div{height:1px;background:var(--line);margin:4px 0}
+
+/* ===== SIDEBAR (drawer móvil) ===== */
+.sidebar{position:fixed;top:0;left:0;width:250px;height:100vh;background:linear-gradient(180deg,#1e1b4b,#312e81);color:#fff;padding:18px 12px;display:flex;flex-direction:column;z-index:100;transform:translateX(-100%);transition:transform .3s;box-shadow:4px 0 20px rgba(0,0,0,.3)}
+.sidebar.open{transform:translateX(0)}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:0 8px 14px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:8px}
+.sb-logo .ic{width:38px;height:38px;border-radius:11px;background:var(--grad);display:flex;align-items:center;justify-content:center;font-size:1.15rem}
+.sb-logo .t{font-weight:800;font-size:.95rem}.sb-logo .s{font-size:.6rem;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:1.5px}
+.sb-sec{font-size:.62rem;color:rgba(255,255,255,.45);text-transform:uppercase;letter-spacing:1.2px;font-weight:700;padding:10px 8px 4px}
+.sb-nav a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;color:#c7d2fe;font-size:.9rem;font-weight:500;transition:.2s}
+.sb-nav a:hover{background:rgba(124,58,237,.25);color:#fff}
+.sb-nav a .i{font-size:1.05rem;width:20px;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(5,5,15,.6);z-index:99;opacity:0;pointer-events:none;transition:.3s;backdrop-filter:blur(4px)}
+.overlay.on{opacity:1;pointer-events:auto}
+
+.wrap{padding:20px;max-width:900px;margin:0 auto}
+
+/* ===== BANNER BIENVENIDA + RELOJ ===== */
+.welcome-banner{background:linear-gradient(135deg,var(--p1),var(--p2),#d946ef);border-radius:20px;padding:24px;margin-bottom:22px;color:#fff;position:relative;overflow:hidden;box-shadow:var(--glow)}
+.welcome-banner::before{content:'';position:absolute;top:-50%;right:-8%;width:260px;height:260px;background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);border-radius:50%}
+.wb-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;position:relative;z-index:1}
+.wb-title{font-size:1.6rem;font-weight:800}
+.wb-sub{font-size:.9rem;opacity:.92;margin-top:4px;text-transform:capitalize}
+.wb-badge{background:rgba(255,255,255,.2);padding:6px 14px;border-radius:999px;font-size:.78rem;font-weight:700;backdrop-filter:blur(8px)}
+
+/* RELOJ DIGITAL DENTRO DEL BANNER */
+.wb-clock{margin-top:18px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;position:relative;z-index:1}
+.wbc-time{font-family:var(--mono);font-size:2.3rem;font-weight:800;color:var(--gold);text-shadow:0 0 24px rgba(251,191,36,.5);line-height:1;letter-spacing:1px}
+.wbc-ampm{font-family:var(--mono);font-size:1.1rem;font-weight:800;color:#fff;background:rgba(255,255,255,.18);padding:4px 12px;border-radius:8px;margin-left:8px}
+.wbc-meta{text-align:right}
+.wbc-date{font-size:.85rem;color:rgba(255,255,255,.85);text-transform:capitalize}
+.wbc-status{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:700;text-transform:uppercase}
+.wbc-status.ok{background:rgba(16,185,129,.25);color:#6ee7b7}
+.wbc-status.late{background:rgba(245,158,11,.25);color:#fcd34d}
+.wbc-status .dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:blink 1.6s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ===== STATS ===== */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:22px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:.3s}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--glow)}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--grad)}
+.stat.s2::before{background:linear-gradient(90deg,#10b981,#34d399)}
+.stat.s3::before{background:linear-gradient(90deg,#ef4444,#f87171)}
+.stat.s4::before{background:linear-gradient(90deg,#3b82f6,#60a5fa)}
+.stat .n{font-size:1.5rem;font-weight:800;color:var(--p2);line-height:1;margin-bottom:4px}
+.stat.s2 .n{color:var(--ok)}.stat.s3 .n{color:var(--err)}.stat.s4 .n{color:#60a5fa}
+.stat .l{font-size:.68rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.6px}
+.stat .sub{font-size:.7rem;color:var(--tx2);margin-top:4px}
+
+/* ===== CARDS / TABLAS ===== */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;margin-bottom:20px}
+.card-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.card-head h3{font-size:.98rem;font-weight:700;display:flex;align-items:center;gap:10px}
+.card-head h3::before{content:'';width:4px;height:18px;background:var(--grad);border-radius:4px}
+.count-pill{background:var(--card2);color:var(--tx2);padding:4px 12px;border-radius:999px;font-size:.72rem;font-weight:700}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:12px 16px;font-size:.68rem;color:var(--tx3);text-transform:uppercase;font-weight:700;border-bottom:1px solid var(--line);background:var(--card2)}
+td{padding:12px 16px;font-size:.88rem;border-bottom:1px solid var(--line);color:var(--tx)}
+tr:last-child td{border-bottom:none}tr:hover td{background:var(--card2)}
+.badge{display:inline-flex;padding:4px 12px;border-radius:999px;font-size:.7rem;font-weight:700;text-transform:uppercase}
+.badge.ok{background:rgba(16,185,129,.15);color:var(--ok)}
+.badge.late{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.err{background:rgba(239,68,68,.15);color:var(--err)}
+.badge.qr{background:rgba(124,58,237,.15);color:var(--p2)}
+.badge.manual{background:rgba(59,130,246,.15);color:#60a5fa}
+.badge.masivo{background:rgba(107,114,128,.2);color:var(--tx2)}
+.time-mono{font-family:var(--mono);font-weight:700;color:var(--gold)}
+.empty{text-align:center;padding:30px;color:var(--tx3);font-size:.88rem}
+
+/* ===== TARJETA DIGITAL QR ===== */
+.qr-card{background:linear-gradient(135deg,#1e1b4b,#312e81);border:1px solid #6366f1;border-radius:20px;padding:24px;text-align:center;box-shadow:var(--glow);position:relative;overflow:hidden}
+.qr-card::before{content:'';position:absolute;top:-40%;left:-10%;width:200px;height:200px;background:radial-gradient(circle,rgba(168,85,247,.2),transparent 70%);border-radius:50%}
+.qr-bank{font-size:.8rem;letter-spacing:2px;color:#a5b4fc;font-weight:800;text-transform:uppercase;margin-bottom:14px;position:relative;z-index:1}
+.qr-photo{width:72px;height:72px;border-radius:50%;background:var(--grad);color:#fff;font-size:1.8rem;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;border:3px solid rgba(255,255,255,.3);overflow:hidden;position:relative;z-index:1}
+.qr-photo img{width:100%;height:100%;object-fit:cover}
+.qr-name{font-size:1.25rem;font-weight:800;color:#fff;position:relative;z-index:1}
+.qr-dni{font-family:var(--mono);font-size:.85rem;color:#c7d2fe;margin-top:4px;position:relative;z-index:1}
+.qr-divider{height:1px;background:rgba(255,255,255,.15);margin:16px 0;position:relative;z-index:1}
+.qr-box{display:inline-block;padding:12px;background:#fff;border-radius:12px;position:relative;z-index:1}
+.qr-hint{font-size:.72rem;color:#a5b4fc;margin-top:12px;position:relative;z-index:1}
+
+/* ===== MODAL ===== */
+.modal{position:fixed;inset:0;background:rgba(5,5,15,.75);backdrop-filter:blur(8px);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;opacity:0;pointer-events:none;transition:.3s}
+.modal.on{opacity:1;pointer-events:auto}
+.m-box{background:var(--card);border:1px solid var(--line);border-radius:20px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,.5);transform:scale(.9) translateY(20px);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.modal.on .m-box{transform:scale(1) translateY(0)}
+.m-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--grad);color:#fff;border-radius:20px 20px 0 0;position:sticky;top:0;z-index:2}
+.m-head h3{font-size:1.1rem;font-weight:800}
+.m-x{background:rgba(255,255,255,.2);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1rem;display:flex;align-items:center;justify-content:center}
+.m-x:hover{background:rgba(255,255,255,.35);transform:rotate(90deg)}
+.m-body{padding:22px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:.72rem;color:var(--tx3);text-transform:uppercase;font-weight:700;letter-spacing:.6px;margin-bottom:6px}
+.fg input{width:100%;padding:11px 14px;background:var(--card2);border:1px solid var(--line);border-radius:10px;color:var(--tx);font-size:.92rem;outline:none}
+.fg input:focus{border-color:var(--p1);box-shadow:0 0 0 3px rgba(124,58,237,.15)}
+.m-foot{padding:16px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.btn{padding:11px 20px;border-radius:10px;border:none;font-weight:700;font-size:.88rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.p{background:var(--grad);color:#fff}
+.btn.g{background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+
+/* ===== BOTTOM NAV ===== */
+.bnav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 0 12px;z-index:80;box-shadow:0 -4px 20px rgba(0,0,0,.3)}
+.bnav a,.bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--tx3);font-size:.65rem;font-weight:600;background:none;border:none;cursor:pointer;padding:6px 12px;border-radius:10px;transition:.2s}
+.bnav a.on,.bnav button:hover{color:var(--p2);background:rgba(124,58,237,.1)}
+.bnav .bi{font-size:1.25rem}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:901px){.bnav{display:none}.wrap{padding-bottom:40px}}
+@media(max-width:900px){
+  .burger{display:inline-flex}.chip-n,.chip-r{display:none}.chip{padding:4px}
+  .wrap{padding:16px 14px 90px}
+  .stats{grid-template-columns:1fr 1fr}
+  .wbc-time{font-size:1.8rem}
+  .wb-top{flex-direction:column}
+}
+@media(max-width:480px){.wb-clock{flex-direction:column;align-items:flex-start}.wbc-meta{text-align:left}}
+</style>
 </head>
-<body class="dashboard-body">
-    <header class="dash-header">
-        <div class="dash-header-left"><div class="dash-logo"><span class="dash-logo-icon">👤</span><span>Mi Panel Socio</span></div></div>
-        <div class="dash-header-right">
-            <div class="theme-toggle" id="themeToggle"><div class="theme-toggle-slider"><span id="themeIcon">☀️</span></div></div>
-            <div class="user-info" id="btnOpenProfile" style="cursor:pointer;">
-                <div class="user-avatar" id="headerAvatar"><span>S</span><img id="headerAvatarImg" src="" style="display:none;"></div>
-                <div class="user-details"><span class="user-name" id="socioName">Cargando...</span><span class="user-role">SOCIO ACTIVO</span></div>
-            </div>
-            <button class="btn-logout" id="btnLogoutDirect">🚪<span>Salir</span></button>
-        </div>
-    </header>
+<body>
 
-    <main class="dash-main" style="margin-left: 0;">
-        <div class="welcome-banner">
-            <div class="welcome-content">
-                <h1 class="welcome-title">¡Hola, <span id="welcomeName">Socio</span>! 👋</h1>
-                <p class="welcome-subtitle">Tu estado de cuenta personal · <span id="welcomeFecha">—</span></p>
-            </div>
-            <div class="welcome-stats">
-                <div class="welcome-stat"><span class="welcome-stat-value" id="socioDniDisplay">—</span><span class="welcome-stat-label">Tu DNI</span></div>
-                <div class="welcome-divider"></div>
-                <div class="welcome-stat"><span class="welcome-stat-value" id="socioSemana">Sem 1</span><span class="welcome-stat-label">Semana actual</span></div>
-                <div class="welcome-divider"></div>
-                <div class="welcome-stat"><span class="welcome-stat-value" style="color:var(--success);">Activo</span><span class="welcome-stat-label">Estado</span></div>
-            </div>
-        </div>
-
-        <!-- MÉTRICAS REALES DEL SOCIO -->
-        <section class="metrics-section">
-            <h2 class="section-title">📊 Mi Resumen Financiero</h2>
-            <div class="metrics-grid">
-                <div class="metric-card success">
-                    <div class="metric-header"><div><span class="metric-label">Total Ahorrado</span><p class="metric-description">Acumulado del ciclo</p></div><div class="metric-icon">💰</div></div>
-                    <div class="metric-value" id="metricAhorros">S/ 0.00</div>
-                    <div class="metric-footer"><span class="metric-change up" id="footerAhorros">0 aportes</span></div>
-                </div>
-                <div class="metric-card primary">
-                    <div class="metric-header"><div><span class="metric-label">Deuda Actual</span><p class="metric-description">Saldo pendiente</p></div><div class="metric-icon">🏦</div></div>
-                    <div class="metric-value" id="metricDeuda">S/ 0.00</div>
-                    <div class="metric-footer"><span class="metric-change" id="footerDeuda">Sin préstamos activos</span></div>
-                </div>
-                <div class="metric-card warning">
-                    <div class="metric-header"><div><span class="metric-label">Multas Pendientes</span><p class="metric-description">Por pagar</p></div><div class="metric-icon">⚠️</div></div>
-                    <div class="metric-value" id="metricMultas">S/ 0.00</div>
-                    <div class="metric-footer"><span class="metric-change" id="footerMultas">Todo al día</span></div>
-                </div>
-                <div class="metric-card danger">
-                    <div class="metric-header"><div><span class="metric-label">Capacidad de Préstamo</span><p class="metric-description">Ahorro × 3 (regla del manual)</p></div><div class="metric-icon">🎯</div></div>
-                    <div class="metric-value" id="metricCapacidad">S/ 0.00</div>
-                    <div class="metric-footer"><span class="metric-change">Monto máximo solicitable</span></div>
-                </div>
-            </div>
-        </section>
-
-        <!-- MIS MOVIMIENTOS -->
-        <section class="tables-section">
-            <div class="content-card">
-                <div class="content-card-header">
-                    <h3 class="content-card-title">📒 Mis Movimientos de Ahorro</h3>
-                    <span class="btn-small" id="contadorMovimientos">0 registros</span>
-                </div>
-                <div class="table-responsive">
-                    <table class="data-table">
-                        <thead><tr><th>Fecha</th><th>Hora</th><th>Semana</th><th>Monto</th><th>Método</th><th>Registrado por</th><th>Estado</th></tr></thead>
-                        <tbody id="tbodyMovimientos">
-                            <tr><td colspan="7" class="empty-state">Cargando tus movimientos...</td></tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- MULTAS PENDIENTES -->
-            <div class="content-card" style="margin-top:20px;" id="cardMultas" >
-                <div class="content-card-header"><h3 class="content-card-title">⚠️ Mis Multas Pendientes</h3></div>
-                <div class="table-responsive">
-                    <table class="data-table">
-                        <thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th>Estado</th></tr></thead>
-                        <tbody id="tbodyMultas"><tr><td colspan="4" class="empty-state">✅ No tienes multas pendientes</td></tr></tbody>
-                    </table>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <nav class="bottom-nav">
-        <a href="dashboard.html" class="bottom-item active"><span class="bottom-icon">🏠</span><span>Inicio</span></a>
-        <a href="#" class="bottom-item"><span class="bottom-icon">💰</span><span>Ahorros</span></a>
-        <a href="#" class="bottom-item"><span class="bottom-icon">🏦</span><span>Préstamos</span></a>
-        <button class="bottom-item" id="btnOpenProfileMobile"><span class="bottom-icon">👤</span><span>Perfil</span></button>
-    </nav>
-
-    <!-- MODAL PERFIL -->
-    <div class="modal-backdrop" id="modalProfile">
-        <div class="modal-card modal-large">
-            <div class="modal-header"><h2>👤 Mi Perfil</h2><button class="modal-close" id="closeProfileModal">✕</button></div>
-            <div class="modal-tabs">
-                <button class="tab-btn active" data-tab="datos">Editar Datos</button>
-                <button class="tab-btn" data-tab="qr">Mi Tarjeta Digital</button>
-            </div>
-            <div class="modal-body">
-                <div class="tab-content active" id="tab-datos">
-                    <div style="display:flex; gap:24px; flex-wrap:wrap;">
-                        <div style="flex:1; min-width:200px; text-align:center;">
-                            <div class="photo-circle" id="profilePhotoCircle" title="Clic para cambiar foto">
-                                <span id="profileInitial">S</span><img id="profilePhotoImg" src="" style="display:none;">
-                                <input type="file" id="photoInput" accept="image/*" style="display:none;">
-                            </div>
-                            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:8px;">Clic en la foto para cambiarla</p>
-                        </div>
-                        <div style="flex:2; min-width:250px;">
-                            <form id="formEditProfile">
-                                <div class="form-group"><label>Nombres</label><input type="text" id="editNombres" required></div>
-                                <div class="form-group"><label>Apellidos</label><input type="text" id="editApellidos" required></div>
-                                <div class="form-group"><label>Celular</label><input type="tel" id="editCelular" maxlength="9"></div>
-                                <div class="form-group"><label>Dirección</label><input type="text" id="editDireccion"></div>
-                                <button type="submit" class="btn-primary-full" id="btnSaveProfile">Guardar Cambios</button>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-                <div class="tab-content" id="tab-qr">
-                    <div style="padding: 20px 0;">
-                        <div class="digital-card-premium">
-                            <div class="card-bank-name"><span>🏦</span> BANQUITO COMUNAL</div>
-                            <div class="card-photo-container"><div class="card-photo"><span id="cardPhotoInitial">S</span><img id="cardPhotoImg" src="" style="display:none; width:100%; height:100%; border-radius:50%; object-fit:cover;"></div></div>
-                            <h2 class="card-member-name" id="cardFullName">Nombre Apellido</h2>
-                            <p class="card-member-dni" id="cardDni">DNI: 00000000</p>
-                            <div class="card-divider"></div>
-                            <div class="card-qr-wrapper"><div id="qrcode"></div></div>
-                            <p class="card-qr-hint">Muestra este código al tesorero para registrar<br>tu asistencia automáticamente.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- TOPBAR ORDENADO -->
+<header class="topbar">
+  <div class="tb-l">
+    <button class="burger" id="burger">☰</button>
+    <div class="tb-title">🏦 Mi <span>Panel</span></div>
+  </div>
+  <div class="tb-r">
+    <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
+    <div class="chip" id="chipBtn">
+      <div class="av" id="avText">S</div>
+      <img id="avImg" src="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover">
+      <div><div class="chip-n" id="chipName">Cargando...</div><div class="chip-r" id="chipRole">SOCIO</div></div>
+      <div class="pop" id="pop">
+        <div class="pop-i" id="popProfile">👤 Editar Perfil</div>
+        <div class="pop-i" id="popQr">🪪 Mi Tarjeta Digital</div>
+        <div class="pop-div"></div>
+        <div class="pop-i danger" id="popLogout">🚪 Cerrar Sesión</div>
+      </div>
     </div>
+    <button class="icon-btn danger" id="btnLogoutTop" title="Cerrar Sesión">🚪</button>
+  </div>
+</header>
 
-    <script src="../js/supabase-client.js"></script>
-<script src="../js/modal-global.js"></script>
-<link rel="stylesheet" href="../css/redesign.css">
-<script src="../js/ui-fix.js"></script>
-    <script src="../js/admin/global-ui.js"></script>
-    <script src="../js/session-patch.js"></script>
-    <script src="../js/utils.js"></script>
-    <script src="../js/modal.js"></script>
-    <script>
-        let currentUserData = null;
+<!-- SIDEBAR DRAWER -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo"><div class="ic">🏦</div><div><div class="t">Banquito</div><div class="s">Comunal</div></div></div>
+  <div class="sb-sec">Mi Cuenta</div>
+  <nav class="sb-nav">
+    <a href="#inicio"><span class="i">🏠</span>Inicio</a>
+    <a href="#ahorros"><span class="i">💰</span>Mis Ahorros</a>
+    <a href="#asistencia"><span class="i">📅</span>Mi Asistencia</a>
+    <a href="#multas"><span class="i">⚠️</span>Mis Multas</a>
+    <a href="#tarjeta"><span class="i">🪪</span>Tarjeta QR</a>
+  </nav>
+  <div class="sb-sec">Sesión</div>
+  <nav class="sb-nav">
+    <a href="#" id="sbLogout"><span class="i">🚪</span>Cerrar Sesión</a>
+  </nav>
+</aside>
+<div class="overlay" id="overlay"></div>
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            const client = window.bcClient;
-            if (!client) { window.location.href = '../index.html'; return; }
-            const { data: { session } } = await client.auth.getSession();
-            if (!session) { window.location.href = '../index.html'; return; }
-            const { data: userData } = await client.from('usuarios').select('*').eq('id', session.user.id).single();
-            if (!userData) { window.location.href = '../index.html'; return; }
-            currentUserData = userData;
+<div class="wrap" id="inicio">
+  <!-- BANNER + RELOJ DIGITAL -->
+  <div class="welcome-banner">
+    <div class="wb-top">
+      <div>
+        <h1 class="wb-title">¡Hola, <span id="welcomeName">Socio</span>! 👋</h1>
+        <p class="wb-sub" id="welcomeDate">Cargando fecha...</p>
+      </div>
+      <span class="wb-badge" id="wbBadge">SOCIO ACTIVO</span>
+    </div>
+    <!-- RELOJ DIGITAL 12H -->
+    <div class="wb-clock">
+      <div>
+        <span class="wbc-time" id="clockTime">--:--:--</span><span class="wbc-ampm" id="clockAmPm">--</span>
+      </div>
+      <div class="wbc-meta">
+        <div class="wbc-date" id="clockDate">—</div>
+        <span class="wbc-status ok" id="clockStatus"><span class="dot"></span> <span id="clockStatusText">Puntual</span></span>
+      </div>
+    </div>
+  </div>
 
-            updateUI(userData);
-            updateCardVisuals(userData);
-            setupDarkMode();
-            setupModalsAndEvents();
-            await cargarPanelSocio();
-        });
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><div class="n" id="stAhorro">S/ 0</div><div class="l">Total Ahorrado</div><div class="sub" id="stAhorroSub">0 aportes</div></div>
+    <div class="stat s4"><div class="n" id="stCapacidad">S/ 0</div><div class="l">Cap. Préstamo</div><div class="sub">Ahorro × 3</div></div>
+    <div class="stat s3"><div class="n" id="stMulta">S/ 0</div><div class="l">Multas Pend.</div><div class="sub" id="stMultaSub">Todo al día</div></div>
+    <div class="stat s2"><div class="n" id="stAsist">0</div><div class="l">Días Asistidos</div><div class="sub" id="stAsistSub">Este ciclo</div></div>
+  </div>
 
-        // ============================================
-        // CARGA REAL DE DATOS DEL SOCIO (filtro por usuario logueado)
-        // ============================================
-        async function cargarPanelSocio() {
-            const client = window.bcClient;
-            const uid = currentUserData.id;
+  <!-- MIS AHORROS -->
+  <div class="card" id="ahorros">
+    <div class="card-head"><h3>💰 Mis Ahorros</h3><span class="count-pill" id="cntAhorros">0</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>Hora</th><th>Semana</th><th>Monto</th><th>Método</th><th>Estado</th></tr></thead>
+      <tbody id="tbAhorros"><tr><td colspan="6" class="empty">Cargando...</td></tr></tbody></table>
+    </div>
+  </div>
 
-            document.getElementById('welcomeFecha').textContent =
-                new Date().toLocaleDateString('es-PE', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  <!-- MI ASISTENCIA (UNA SOLA SECCIÓN, CON DATOS) -->
+  <div class="card" id="asistencia">
+    <div class="card-head"><h3>📅 Mi Historial de Asistencia</h3><span class="count-pill" id="cntAsist">0 días</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>Hora</th><th>Estado</th><th>Método</th></tr></thead>
+      <tbody id="tbAsist"><tr><td colspan="4" class="empty">Cargando...</td></tr></tbody></table>
+    </div>
+  </div>
 
-            // ----- 1) AHORROS DEL SOCIO -----
-            let ahorros = [];
-            try {
-                const { data } = await client.from('ahorros').select('*')
-                    .eq('usuario_id', uid).order('fecha_pago', { ascending: false });
-                ahorros = data || [];
-            } catch (e) { console.warn('Ahorros:', e.message); }
+  <!-- MIS MULTAS -->
+  <div class="card" id="multas">
+    <div class="card-head"><h3>⚠️ Mis Multas</h3><span class="count-pill" id="cntMultas">0</span></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>Fecha</th><th>Concepto</th><th>Monto</th><th>Estado</th></tr></thead>
+      <tbody id="tbMultas"><tr><td colspan="4" class="empty">Cargando...</td></tr></tbody></table>
+    </div>
+  </div>
 
-            // ----- 2) PRÉSTAMOS ACTIVOS -----
-            let prestamos = [];
-            try {
-                const { data } = await client.from('prestamos').select('*')
-                    .eq('usuario_id', uid).in('estado', ['activo','moratorio']);
-                prestamos = data || [];
-            } catch (e) { console.warn('Préstamos:', e.message); }
+  <!-- TARJETA DIGITAL -->
+  <div class="qr-card" id="tarjeta">
+    <div class="qr-bank">🏦 Banquito Comunal · Socio</div>
+    <div class="qr-photo" id="qrPhoto">S</div>
+    <div class="qr-name" id="qrName">—</div>
+    <div class="qr-dni" id="qrDni">DNI: —</div>
+    <div class="qr-divider"></div>
+    <div class="qr-box"><div id="qrcode"></div></div>
+    <div class="qr-hint">Muestra este código al tesorero para registrar<br>tu asistencia automáticamente.</div>
+  </div>
+</div>
 
-            // ----- 3) MULTAS PENDIENTES -----
-            let multas = [];
-            try {
-                const { data } = await client.from('multas').select('*')
-                    .eq('usuario_id', uid).eq('estado', 'pendiente');
-                multas = data || [];
-            } catch (e) { console.warn('Multas:', e.message); }
+<!-- BOTTOM NAV (móvil) -->
+<nav class="bnav">
+  <a href="#inicio" class="on"><span class="bi">🏠</span>Inicio</a>
+  <a href="#ahorros"><span class="bi">💰</span>Ahorros</a>
+  <a href="#asistencia"><span class="bi">📅</span>Asistencia</a>
+  <a href="#tarjeta"><span class="bi">🪪</span>Tarjeta</a>
+</nav>
 
-            // ----- MÉTRICAS -----
-            const totalAhorrado = ahorros.reduce((s,a)=>s+parseFloat(a.monto||0),0);
-            const deuda = prestamos.reduce((s,p)=>s+parseFloat(p.saldo_pendiente||0),0);
-            const multasPend = multas.reduce((s,m)=>s+parseFloat(m.monto||0),0);
+<!-- MODAL PERFIL -->
+<div class="modal" id="modalPerfil">
+  <div class="m-box">
+    <div class="m-head"><h3>👤 Editar Mi Perfil</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <div class="fg"><label>Nombres</label><input id="pNombres"></div>
+      <div class="fg"><label>Apellidos</label><input id="pApellidos"></div>
+      <div class="fg"><label>Celular</label><input id="pCelular"></div>
+      <div class="fg"><label>Dirección</label><input id="pDireccion"></div>
+    </div>
+    <div class="m-foot"><button class="btn g" data-close>Cancelar</button><button class="btn p" id="savePerfil">💾 Guardar</button></div>
+  </div>
+</div>
 
-            document.getElementById('metricAhorros').textContent = BCUtils.formatCurrency(totalAhorrado);
-            document.getElementById('footerAhorros').textContent = `${ahorros.length} aporte(s) registrado(s)`;
-            document.getElementById('metricDeuda').textContent = BCUtils.formatCurrency(deuda);
-            document.getElementById('footerDeuda').textContent = prestamos.length ? `${prestamos.length} préstamo(s) activo(s)` : 'Sin préstamos activos';
-            document.getElementById('metricMultas').textContent = BCUtils.formatCurrency(multasPend);
-            document.getElementById('footerMultas').textContent = multas.length ? `${multas.length} multa(s) por pagar` : 'Todo al día';
-            document.getElementById('metricCapacidad').textContent = BCUtils.formatCurrency(totalAhorrado * 3);
+<script src="../js/supabase-client.js"></script>
+<script>
+// ============================================================
+// PANEL SOCIO — V3 (topbar + reloj + asistencia con datos)
+// ============================================================
+const SB_URL='https://egodbeftzzwfszeowzze.supabase.co';
+const SB_KEY='sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const HORA_LIMITE=9*60+15;
 
-            // Semana actual del ciclo
-            try {
-                const { data: ciclo } = await client.from('ciclos').select('fecha_inicio').eq('estado','activo').single();
-                if (ciclo) document.getElementById('socioSemana').textContent = 'Sem ' + BCUtils.getCurrentWeek(ciclo.fecha_inicio);
-            } catch (e) {}
+async function sbGet(t,q=''){try{const r=await fetch(SB_URL+'/rest/v1/'+t+'?'+q,{headers:H});if(!r.ok){console.warn('SB',t,r.status);return[];}const d=await r.json();return Array.isArray(d)?d:[];}catch(e){console.warn('SB err',t,e);return[];}}
+async function sbUpdate(t,id,data){const r=await fetch(SB_URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'PATCH',headers:H,body:JSON.stringify(data)});if(!r.ok)throw new Error('Error update');}
 
-            // ----- NOMBRES DE QUIEN REGISTRÓ -----
-            const adminIds = [...new Set(ahorros.map(a=>a.registrado_por).filter(Boolean))];
-            const adminNames = {};
-            if (adminIds.length) {
-                try {
-                    const { data } = await client.from('usuarios').select('id, nombres, apellidos').in('id', adminIds);
-                    (data||[]).forEach(u => adminNames[u.id] = `${u.nombres} ${u.apellidos}`);
-                } catch (e) {}
-            }
+const $id=id=>document.getElementById(id);
+const money=v=>`S/ ${(Number(v)||0).toFixed(2)}`;
+const setText=(id,v)=>{const e=$id(id);if(e)e.textContent=v;};
+const setVal=(id,v)=>{const e=$id(id);if(e)e.value=v;};
+const fmtHora12=iso=>{
+  if(!iso)return '—';
+  if(/^\d{2}:\d{2}/.test(iso)&&!iso.includes('T')&&!iso.includes('-')){
+    const p=iso.split(':');let h=parseInt(p[0],10);const m=parseInt(p[1],10)||0;const s=parseInt(p[2],10)||0;
+    const ap=h>=12?'PM':'AM';h=h%12||12;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ap}`;
+  }
+  const d=new Date(iso);if(isNaN(d.getTime()))return '—';
+  let h=d.getHours();const m=d.getMinutes();const s=d.getSeconds();const ap=h>=12?'PM':'AM';h=h%12||12;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')} ${ap}`;
+};
+const fmtFecha=f=>{const d=new Date(f);return isNaN(d.getTime())?'—':d.toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'});};
 
-            // ----- TABLA DE MOVIMIENTOS -----
-            const tbody = document.getElementById('tbodyMovimientos');
-            document.getElementById('contadorMovimientos').textContent = `${ahorros.length} registros`;
-            if (!ahorros.length) {
-                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">Aún no tienes ahorros registrados.<br>Tus aportes semanales aparecerán aquí.</td></tr>';
-            } else {
-                tbody.innerHTML = ahorros.map(a => {
-                    const dt = new Date(a.fecha_pago);
-                    const fecha = dt.toLocaleDateString('es-PE', { day:'2-digit', month:'short', year:'numeric' });
-                    const hora = a.hora_registro || dt.toLocaleTimeString('es-PE', { hour:'2-digit', minute:'2-digit' });
-                    const ml = (a.metodo_pago||'efectivo').toLowerCase();
-                    const icons = {'efectivo':'💵','yape':'📱','plin':'📱','transferencia':'🏦'};
-                    return `<tr>
-                        <td>📅 ${fecha}</td>
-                        <td>🕐 ${hora}</td>
-                        <td>Sem ${a.semana_numero}</td>
-                        <td><strong>S/ ${parseFloat(a.monto).toFixed(2)}</strong></td>
-                        <td>${icons[ml]||'💰'} ${ml.charAt(0).toUpperCase()+ml.slice(1)}</td>
-                        <td style="font-size:0.8rem;">👤 ${adminNames[a.registrado_por] || 'Directiva'}</td>
-                        <td><span class="status-badge ${a.es_tardanza?'status-tardanza':'status-pagado-hoy'}">${a.es_tardanza?'⏰ Tardanza':'✅ Puntual'}</span></td>
-                    </tr>`;
-                }).join('');
-            }
+let S={user:null,ahorros:[],multas:[],asistencias:[]};
 
-            // ----- TABLA DE MULTAS -----
-            const tbodyM = document.getElementById('tbodyMultas');
-            if (multas.length) {
-                tbodyM.innerHTML = multas.map(m => `<tr>
-                    <td>${BCUtils.formatDate(m.fecha_multa)}</td>
-                    <td>${m.tipo_multa}</td>
-                    <td><strong>S/ ${parseFloat(m.monto).toFixed(2)}</strong></td>
-                    <td><span class="status-badge status-pendiente">Pendiente</span></td>
-                </tr>`).join('');
-            }
-        }
+// ===== INICIO =====
+document.addEventListener('DOMContentLoaded',async()=>{
+  const stored=localStorage.getItem('currentUser');
+  if(!stored){location.href='../index.html';return;}
+  try{S.user=JSON.parse(stored);}catch(e){localStorage.removeItem('currentUser');location.href='../index.html';return;}
+  if(S.user.rol!=='socio'){location.href='../admin/dashboard.html';return;}
+  initUI();initTheme();initNav();startClock();
+  await loadAll();
+});
 
-        // ============================================
-        // UI BASE
-        // ============================================
-        function updateUI(user) {
-            document.getElementById('socioName').textContent = `${user.nombres} ${user.apellidos}`;
-            document.getElementById('welcomeName').textContent = user.nombres.split(' ')[0];
-            document.getElementById('socioDniDisplay').textContent = user.dni;
-            const hSpan = document.querySelector('#headerAvatar span');
-            const hImg = document.getElementById('headerAvatarImg');
-            if (user.foto_url) { hImg.src = user.foto_url; hImg.style.display='block'; hSpan.style.display='none'; }
-            else { hSpan.textContent = user.nombres.charAt(0).toUpperCase(); hImg.style.display='none'; hSpan.style.display='block'; }
-            document.getElementById('editNombres').value = user.nombres;
-            document.getElementById('editApellidos').value = user.apellidos;
-            document.getElementById('editCelular').value = user.celular || '';
-            document.getElementById('editDireccion').value = user.direccion || '';
-            const mSpan = document.getElementById('profileInitial');
-            const mImg = document.getElementById('profilePhotoImg');
-            if (user.foto_url) { mImg.src = user.foto_url; mImg.style.display='block'; mSpan.style.display='none'; }
-            else { mSpan.textContent = user.nombres.charAt(0).toUpperCase(); mImg.style.display='none'; mSpan.style.display='flex'; }
-        }
+function initUI(){
+  const u=S.user;
+  setText('chipName',`${u.nombres} ${u.apellidos}`);
+  setText('chipRole',(u.cargo||'SOCIO').toUpperCase());
+  setText('welcomeName',u.nombres||'Socio');
+  setText('wbBadge',(u.estado||'activo').toUpperCase());
+  const av=$id('avText'),img=$id('avImg');
+  if(av&&img){if(u.foto_url){img.src=u.foto_url;img.style.display='block';av.style.display='none';}else{av.textContent=(u.nombres||'?').charAt(0).toUpperCase();}}
+  // Tarjeta QR
+  const qp=$id('qrPhoto');if(qp){if(u.foto_url)qp.innerHTML=`<img src="${u.foto_url}">`;else qp.textContent=(u.nombres||'?').charAt(0).toUpperCase();}
+  setText('qrName',`${u.nombres} ${u.apellidos}`);
+  setText('qrDni','DNI: '+(u.dni||'—'));
+  renderQR();
+  setVal('pNombres',u.nombres||'');setVal('pApellidos',u.apellidos||'');setVal('pCelular',u.celular||'');setVal('pDireccion',u.direccion||'');
+}
 
-        function updateCardVisuals(user) {
-            document.getElementById('cardFullName').textContent = `${user.nombres} ${user.apellidos}`;
-            document.getElementById('cardDni').textContent = `DNI: ${user.dni}`;
-            const cSpan = document.getElementById('cardPhotoInitial');
-            const cImg = document.getElementById('cardPhotoImg');
-            if (user.foto_url) { cImg.src = user.foto_url; cImg.style.display='block'; cSpan.style.display='none'; }
-            else { cSpan.textContent = user.nombres.charAt(0).toUpperCase(); cImg.style.display='none'; cSpan.style.display='flex'; }
-            const container = document.getElementById("qrcode");
-            container.innerHTML = "";
-            new QRCode(container, {
-                text: JSON.stringify({ dni: user.dni, nombre: `${user.nombres} ${user.apellidos}`, tipo: "asistencia_socio", ts: Date.now() }),
-                width: 200, height: 200, colorDark: "#2e1065", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H
-            });
-        }
+function initTheme(){
+  const t=$id('themeToggle');if(!t)return;
+  if(localStorage.getItem('bc_theme')==='light'){document.body.style.setProperty('--bg','#f1f5f9');document.body.style.setProperty('--card','#ffffff');document.body.style.setProperty('--card2','#f8fafc');document.body.style.setProperty('--tx','#1e293b');document.body.style.setProperty('--tx2','#64748b');document.body.style.setProperty('--tx3','#94a3b8');document.body.style.setProperty('--line','#e2e8f0');document.body.style.setProperty('--gold','#b45309');t.textContent='☀️';}
+  t.addEventListener('click',()=>{
+    const light=document.body.style.getPropertyValue('--bg')==='#f1f5f9';
+    if(light){document.body.style.cssText='';t.textContent='🌙';localStorage.setItem('bc_theme','dark');}
+    else{document.body.style.setProperty('--bg','#f1f5f9');document.body.style.setProperty('--card','#ffffff');document.body.style.setProperty('--card2','#f8fafc');document.body.style.setProperty('--tx','#1e293b');document.body.style.setProperty('--tx2','#64748b');document.body.style.setProperty('--tx3','#94a3b8');document.body.style.setProperty('--line','#e2e8f0');document.body.style.setProperty('--gold','#b45309');t.textContent='☀️';localStorage.setItem('bc_theme','light');}
+  });
+}
 
-        function setupDarkMode() {
-            const t = document.getElementById('themeToggle'), ic = document.getElementById('themeIcon');
-            if (localStorage.getItem('bc_theme') === 'dark') { document.body.classList.add('dark-mode'); ic.textContent='🌙'; }
-            t.addEventListener('click', () => {
-                document.body.classList.toggle('dark-mode');
-                const d = document.body.classList.contains('dark-mode');
-                ic.textContent = d ? '🌙' : '☀️'; localStorage.setItem('bc_theme', d?'dark':'light');
-            });
-        }
+function initNav(){
+  const sb=$id('sidebar'),ov=$id('overlay');
+  $id('burger')?.addEventListener('click',()=>{sb.classList.add('open');ov.classList.add('on');});
+  ov.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on');});
+  sb.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on');}));
+  $id('chipBtn')?.addEventListener('click',e=>{e.stopPropagation();$id('pop')?.classList.toggle('on');});
+  document.addEventListener('click',()=>$id('pop')?.classList.remove('on'));
+  $id('popProfile')?.addEventListener('click',()=>{$id('pop')?.classList.remove('on');$id('modalPerfil').classList.add('on');});
+  $id('popQr')?.addEventListener('click',()=>{$id('pop')?.classList.remove('on');document.getElementById('tarjeta').scrollIntoView({behavior:'smooth'});});
+  $id('popLogout')?.addEventListener('click',doLogout);
+  $id('btnLogoutTop')?.addEventListener('click',doLogout);
+  $id('sbLogout')?.addEventListener('click',doLogout);
+  $id('savePerfil')?.addEventListener('click',guardarPerfil);
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{const m=e.target.closest('.modal');if(m)m.classList.remove('on');}));
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
+}
 
-        function setupModalsAndEvents() {
-            const modalProfile = document.getElementById('modalProfile');
-            const open = () => modalProfile.classList.add('active');
-            document.getElementById('btnOpenProfile').addEventListener('click', open);
-            document.getElementById('btnOpenProfileMobile').addEventListener('click', open);
-            document.getElementById('closeProfileModal').addEventListener('click', () => modalProfile.classList.remove('active'));
-            modalProfile.addEventListener('click', e => { if (e.target === modalProfile) modalProfile.classList.remove('active'); });
+function doLogout(){localStorage.removeItem('currentUser');location.href='../index.html';}
 
-            document.querySelectorAll('#modalProfile .tab-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('#modalProfile .tab-btn').forEach(b=>b.classList.remove('active'));
-                    document.querySelectorAll('#modalProfile .tab-content').forEach(c=>c.classList.remove('active'));
-                    btn.classList.add('active');
-                    document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
-                });
-            });
+// ===== RELOJ DIGITAL 12H =====
+function startClock(){
+  const upd=()=>{
+    const d=new Date();
+    let h=d.getHours();const ap=h>=12?'PM':'AM';h=h%12||12;
+    setText('clockTime',`${String(h).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`);
+    setText('clockAmPm',ap);
+    setText('clockDate',d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    setText('welcomeDate',d.toLocaleDateString('es-PE',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+    const min=d.getHours()*60+d.getMinutes();
+    const st=$id('clockStatus'),txt=$id('clockStatusText');
+    if(st&&txt){if(min>HORA_LIMITE){st.className='wbc-status late';txt.textContent='Después de 09:15';}else{st.className='wbc-status ok';txt.textContent='Hora puntual';}}
+  };
+  upd();setInterval(upd,1000);
+}
 
-            document.getElementById('profilePhotoCircle').addEventListener('click', () => document.getElementById('photoInput').click());
-            document.getElementById('photoInput').addEventListener('change', handlePhotoUpload);
-            document.getElementById('formEditProfile').addEventListener('submit', handleSaveProfile);
-            document.getElementById('btnLogoutDirect').addEventListener('click', () => {
-                window.modalGlobal.confirm('Cerrar Sesión','¿Cerrar sesión?', async () => {
-                    try { await window.bcClient.auth.signOut(); window.location.href = '../index.html'; }
-                    catch (e) { window.modalGlobal.error('Error', e.message); }
-                },'Cerrar Sesión','Cancelar');
-            });
-        }
+// ===== CARGA DE DATOS =====
+async function loadAll(){
+  const uid=S.user.id;
+  try{
+    const [ah,mu,as]=await Promise.all([
+      sbGet('ahorros',`usuario_id=eq.${uid}&select=*&order=fecha_pago.desc`),
+      sbGet('multas',`usuario_id=eq.${uid}&select=*&order=fecha_multa.desc`),
+      sbGet('asistencias',`usuario_id=eq.${uid}&select=*&order=fecha.desc`)
+    ]);
+    S.ahorros=ah||[];S.multas=mu||[];S.asistencias=as||[];
+    renderStats();renderAhorros();renderMultas();renderAsist();
+  }catch(e){console.error(e);}
+}
 
-        async function handlePhotoUpload(e) {
-            const file = e.target.files[0]; if (!file || !currentUserData) return;
-            if (file.size > 2*1024*1024) { window.modalGlobal.error('Archivo Muy Grande','Máximo 2MB.'); return; }
-            try {
-                const ext = file.name.split('.').pop();
-                const path = `avatars/${currentUserData.id}.${ext}`;
-                const { error: up } = await window.bcClient.storage.from('avatars').upload(path, file, { upsert: true });
-                if (up) throw up;
-                const { data } = window.bcClient.storage.from('avatars').getPublicUrl(path);
-                const { error: ue } = await window.bcClient.from('usuarios').update({ foto_url: data.publicUrl }).eq('id', currentUserData.id);
-                if (ue) throw ue;
-                currentUserData.foto_url = data.publicUrl;
-                updateUI(currentUserData); updateCardVisuals(currentUserData);
-                window.modalGlobal.success('Foto Actualizada','Tu foto se guardó correctamente.');
-            } catch (err) { window.modalGlobal.error('Error al Subir', err.message); }
-        }
+function renderStats(){
+  const tot=S.ahorros.reduce((s,a)=>s+(parseFloat(a.monto)||0),0);
+  const pend=S.multas.filter(m=>m.estado==='pendiente');
+  const mTot=pend.reduce((s,m)=>s+(parseFloat(m.monto)||0),0);
+  setText('stAhorro',money(tot));
+  setText('stAhorroSub',`${S.ahorros.length} aporte(s)`);
+  setText('stCapacidad',money(tot*3));
+  setText('stMulta',money(mTot));
+  setText('stMultaSub',pend.length?`${pend.length} pendiente(s)`:'Todo al día');
+  setText('stAsist',S.asistencias.length);
+}
 
-        async function handleSaveProfile(e) {
-            e.preventDefault();
-            const btn = document.getElementById('btnSaveProfile'); btn.disabled = true; btn.textContent = 'Guardando...';
-            try {
-                const updates = {
-                    nombres: document.getElementById('editNombres').value.trim(),
-                    apellidos: document.getElementById('editApellidos').value.trim(),
-                    celular: document.getElementById('editCelular').value.trim(),
-                    direccion: document.getElementById('editDireccion').value.trim()
-                };
-                if (!updates.nombres || !updates.apellidos) throw new Error('Nombres y apellidos obligatorios');
-                const { error } = await window.bcClient.from('usuarios').update(updates).eq('id', currentUserData.id);
-                if (error) throw error;
-                currentUserData = { ...currentUserData, ...updates };
-                updateUI(currentUserData); updateCardVisuals(currentUserData);
-                window.modalGlobal.success('Datos Actualizados','Tu información se guardó correctamente.');
-            } catch (err) { window.modalGlobal.error('Error al Guardar', err.message); }
-            finally { btn.disabled = false; btn.textContent = 'Guardar Cambios'; }
-        }
-    </script>
+function renderAhorros(){
+  const tb=$id('tbAhorros');if(!tb)return;
+  setText('cntAhorros',S.ahorros.length);
+  if(!S.ahorros.length){tb.innerHTML='<tr><td colspan="6" class="empty">Aún no tienes ahorros registrados.</td></tr>';return;}
+  tb.innerHTML=S.ahorros.map(a=>{
+    const ml=(a.metodo_pago||'efectivo').toLowerCase();
+    const ic={efectivo:'💵',yape:'📱',plin:'💳',transferencia:'🏦'}[ml]||'💰';
+    const tar=a.es_tardanza;
+    return `<tr>
+      <td>${fmtFecha(a.fecha_pago||a.fecha||a.created_at)}</td>
+      <td><span class="time-mono">${fmtHora12(a.hora_registro||a.fecha_pago||a.created_at)}</span></td>
+      <td>Sem ${a.semana_numero||'—'}</td>
+      <td style="font-weight:700;color:var(--ok)">${money(a.monto)}</td>
+      <td>${ic} ${ml}</td>
+      <td><span class="badge ${tar?'late':'ok'}">${tar?'⏰ Tardanza':'✅ Puntual'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMultas(){
+  const tb=$id('tbMultas');if(!tb)return;
+  setText('cntMultas',S.multas.length);
+  if(!S.multas.length){tb.innerHTML='<tr><td colspan="4" class="empty">✅ No tienes multas.</td></tr>';return;}
+  tb.innerHTML=S.multas.map(m=>{
+    const cls=m.estado==='pagada'?'ok':m.estado==='exonerada'?'masivo':'err';
+    return `<tr>
+      <td>${fmtFecha(m.fecha_multa)}</td>
+      <td>${(m.tipo_multa||'').replace(/_/g,' ').toUpperCase()}</td>
+      <td style="font-weight:700;color:var(--err)">${money(m.monto)}</td>
+      <td><span class="badge ${cls}">${(m.estado||'').toUpperCase()}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== ASISTENCIA (UNA SOLA SECCIÓN, CON DATOS REALES) =====
+function renderAsist(){
+  const tb=$id('tbAsist');if(!tb)return;
+  setText('cntAsist',`${S.asistencias.length} día(s)`);
+  if(!S.asistencias.length){tb.innerHTML='<tr><td colspan="4" class="empty">Aún no tienes asistencias registradas este ciclo.</td></tr>';return;}
+  tb.innerHTML=S.asistencias.map(a=>{
+    const tar=a.es_tardanza;
+    const met=(a.metodo||'qr').toLowerCase();
+    return `<tr>
+      <td>${fmtFecha(a.fecha)}</td>
+      <td><span class="time-mono">${fmtHora12(a.hora_registro||a.created_at)}</span></td>
+      <td><span class="badge ${tar?'late':'ok'}">${tar?'⏰ Tardanza':'✅ Puntual'}</span></td>
+      <td><span class="badge ${met}">${met.toUpperCase()}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ===== QR =====
+function renderQR(){
+  const box=$id('qrcode');if(!box||typeof QRCode==='undefined')return;
+  box.innerHTML='';
+  new QRCode(box,{
+    text:JSON.stringify({dni:S.user.dni,nombre:`${S.user.nombres} ${S.user.apellidos}`,tipo:'asistencia_socio'}),
+    width:160,height:160,colorDark:'#2e1065',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H
+  });
+}
+
+// ===== PERFIL =====
+async function guardarPerfil(){
+  const btn=$id('savePerfil');btn.disabled=true;btn.textContent='Guardando...';
+  try{
+    const u={nombres:$id('pNombres').value.trim(),apellidos:$id('pApellidos').value.trim(),celular:$id('pCelular').value.trim(),direccion:$id('pDireccion').value.trim()};
+    if(!u.nombres||!u.apellidos)throw new Error('Nombres y apellidos obligatorios');
+    await sbUpdate('usuarios',S.user.id,u);
+    Object.assign(S.user,u);localStorage.setItem('currentUser',JSON.stringify(S.user));
+    initUI();$id('modalPerfil').classList.remove('on');
+    alert('✅ Perfil actualizado correctamente.');
+  }catch(e){alert('❌ '+e.message);}
+  finally{btn.disabled=false;btn.textContent='💾 Guardar';}
+}
+</script>
 </body>
 </html>
-

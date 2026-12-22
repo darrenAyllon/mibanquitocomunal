@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cierre de Ciclo · Banquito Comunal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="../css/cierre-ciclo.css">
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-logo"><div class="ic">🏦</div><div><div class="t">Banquito</div><div class="s">Comunal</div></div></div>
+  <div class="sb-sec">Principal</div>
+  <nav class="sb-nav">
+    <a href="dashboard.html"><span class="i">📊</span>Dashboard</a>
+    <a href="socios.html"><span class="i">👥</span>Socios<span class="b" id="bSocios">0</span></a>
+    <a href="ahorros.html"><span class="i">💰</span>Ahorros</a>
+  </nav>
+  <div class="sb-sec">Créditos</div>
+  <nav class="sb-nav">
+    <a href="prestamos.html"><span class="i">📝</span>Préstamos<span class="b" id="bPrestamos">0</span></a>
+    <a href="multas.html"><span class="i">⚠️</span>Multas<span class="b" id="bMultas">0</span></a>
+  </nav>
+  <div class="sb-sec">Operación</div>
+  <nav class="sb-nav">
+    <a href="asistencia.html"><span class="i">📅</span>Asistencia</a>
+    <a href="reportes.html"><span class="i">📈</span>Reportes</a>
+    <a href="cierre-ciclo.html" class="active"><span class="i">🔄</span>Cierre</a>
+    <a href="audit-log.html"><span class="i">🛡️</span>Auditoría</a>
+  </nav>
+</aside>
+<div class="overlay" id="overlay"></div>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar">
+    <div class="tb-l">
+      <button class="burger" id="burger">☰</button>
+      <div class="tb-title">Banquito <span>Cierre de Ciclo</span></div>
+    </div>
+    <div class="tb-r">
+      <button class="icon-btn" id="themeToggle" title="Cambiar tema">🌙</button>
+      <div class="chip" id="chipBtn">
+        <div class="av" id="avText">T</div>
+        <img id="avImg" src="" style="display:none;width:34px;height:34px;border-radius:50%;object-fit:cover">
+        <div><div class="chip-n" id="chipName">Cargando...</div><div class="chip-r" id="chipRole">ADMIN</div></div>
+        <div class="pop" id="pop">
+          <div class="pop-i" id="popDashboard">📊 Ir al Dashboard</div>
+          <div class="pop-div"></div>
+          <div class="pop-i danger" id="popLogout">🚪 Cerrar Sesión</div>
+        </div>
+      </div>
+      <button class="icon-btn danger" id="btnLogoutTop" title="Cerrar Sesión">🚪</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <!-- HEADER -->
+    <div class="cierre-header">
+      <div>
+        <h1 class="cierre-title">🔄 Cierre de Ciclo y Liquidación</h1>
+        <p class="cierre-sub">Cálculo de utilidades y reparto proporcional según Manual Softr</p>
+      </div>
+      <div class="ciclo-info">
+        <div class="ciclo-badge" id="cicloBadge">Ciclo: —</div>
+        <div class="ciclo-fechas" id="cicloFechas">—</div>
+      </div>
+    </div>
+
+    <!-- VALIDACIONES -->
+    <div class="validation-card" id="validationCard">
+      <h3>✅ Verificaciones Previas</h3>
+      <div class="validation-list" id="validationList">
+        <div class="v-item"><span class="v-icon">⏳</span><span>Verificando estado del ciclo...</span></div>
+      </div>
+    </div>
+
+    <!-- KPIs DEL FONDO -->
+    <div class="stats">
+      <div class="stat"><div class="n" id="kAhorros">S/ 0</div><div class="l">Total Ahorros</div></div>
+      <div class="stat s2"><div class="n" id="kIntereses">S/ 0</div><div class="l">Intereses Cobrados</div></div>
+      <div class="stat s3"><div class="n" id="kMultas">S/ 0</div><div class="l">Multas Pagadas</div></div>
+      <div class="stat s4"><div class="n" id="kCapital">S/ 0</div><div class="l">Capital en Campo</div></div>
+      <div class="stat s5"><div class="n" id="kFondo">S/ 0</div><div class="l">Fondo Líquido</div></div>
+      <div class="stat s6"><div class="n" id="kUtilidad">S/ 0</div><div class="l">Utilidad a Repartir</div></div>
+      <div class="stat s7"><div class="n" id="kDesembolsado">S/ 0</div><div class="l">Ya Desembolsado</div></div>
+      <div class="stat s8"><div class="n" id="kPendiente">S/ 0</div><div class="l">Por Desembolsar</div></div>
+    </div>
+
+    <!-- ACCIONES -->
+    <div class="actions-bar">
+      <button class="abtn p" id="btnCalcular">🧮 Calcular Liquidación</button>
+      <button class="abtn ok" id="btnDesembolsarTodos" disabled>💸 Desembolsar a Todos</button>
+      <button class="abtn blue" id="btnExportar">⬇️ Exportar Acta CSV</button>
+    </div>
+
+    <!-- GRÁFICOS -->
+    <div class="charts-grid">
+      <div class="chart-card"><h4>🥧 Composición del Fondo Líquido</h4><div class="chart-box"><canvas id="chFondo"></canvas></div></div>
+      <div class="chart-card"><h4>📊 Desembolso por Socio</h4><div class="chart-box"><canvas id="chReparto"></canvas></div></div>
+    </div>
+
+    <!-- TABLA DE LIQUIDACIÓN / DESEMBOLSO -->
+    <div class="table-card">
+      <div class="table-head">
+        <h3>💰 Detalle de Liquidación y Desembolso</h3>
+        <div style="display:flex;gap:10px;align-items:center">
+          <span class="count-pill" id="tblCount">0 socios</span>
+          <select id="filterEstado" class="filter-select">
+            <option value="todos">Todos</option>
+            <option value="pendiente">Pendientes</option>
+            <option value="pagado">Pagados</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Socio</th><th>DNI</th><th>Capital Ahorrado</th><th>% Participación</th><th>Utilidad</th><th>Total a Recibir</th><th>Estado</th><th style="text-align:right">Acción</th></tr>
+          </thead>
+          <tbody id="tbodyLiquidacion"><tr><td colspan="8" class="empty">Presiona "Calcular Liquidación" para ver el reparto</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- HISTORIAL DE CIERRES -->
+    <div class="table-card">
+      <div class="table-head">
+        <h3>📜 Historial de Cierres</h3>
+        <span class="count-pill" id="histCount">0 cierres</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ciclo</th><th>Fecha Cierre</th><th>Fondo Líquido</th><th>Utilidad</th><th>Desembolsado</th><th>Socios</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="tbodyHistorial"><tr><td colspan="7" class="empty">Sin cierres registrados</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DESEMBOLSAR SOCIO -->
+<div class="modal" id="modalDesembolso">
+  <div class="m-box">
+    <div class="m-head ok"><h3>💸 Desembolsar a Socio</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body">
+      <div class="desembolso-info">
+        <div class="di-row"><span class="di-label">Socio:</span><span class="di-value" id="dsSocio">—</span></div>
+        <div class="di-row"><span class="di-label">Capital Ahorrado:</span><span class="di-value" id="dsAhorro">S/ 0</span></div>
+        <div class="di-row"><span class="di-label">Utilidad Asignada:</span><span class="di-value gold" id="dsUtilidad">S/ 0</span></div>
+        <div class="di-divider"></div>
+        <div class="di-row total"><span class="di-label">TOTAL A DESEMBOLSAR:</span><span class="di-value big" id="dsTotal">S/ 0</span></div>
+      </div>
+      <div class="fg"><label>Método de Pago *</label>
+        <select id="dsMetodo"><option value="efectivo">💵 Efectivo</option><option value="yape">📱 Yape</option><option value="plin">📱 Plin</option><option value="transferencia">🏦 Transferencia</option></select>
+      </div>
+      <div class="fg" id="dsGrupoOp" style="display:none"><label>N° de Operación *</label><input type="text" id="dsOperacion" placeholder="Ej: 0012345678"></div>
+      <div class="fg"><label>Observaciones</label><textarea id="dsObservaciones" placeholder="Opcional"></textarea></div>
+    </div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cancelar</button>
+      <button class="btn ok" id="confirmDesembolso">💰 Confirmar Desembolso</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONFIRMAR -->
+<div class="modal" id="modalConfirm">
+  <div class="m-box">
+    <div class="m-head danger"><h3 id="cfTitle">⚠️ Confirmar</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body"><p id="cfMsg" style="color:var(--tx);line-height:1.6"></p></div>
+    <div class="m-foot"><button class="btn g" data-close>Cancelar</button><button class="btn d" id="cfOk">Confirmar</button></div>
+  </div>
+</div>
+
+<!-- MODAL CONSTANCIA -->
+<div class="modal" id="modalConstancia">
+  <div class="m-box lg">
+    <div class="m-head"><h3>📄 Constancia de Desembolso</h3><button class="m-x" data-close>✕</button></div>
+    <div class="m-body" id="constanciaBody"></div>
+    <div class="m-foot">
+      <button class="btn g" data-close>Cerrar</button>
+      <button class="btn p" id="btnImprimirConstancia">🖨️ Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/supabase-client.js"></script>
+<script src="../js/admin/cierre-ciclo.js"></script>
+</body>
+</html>
