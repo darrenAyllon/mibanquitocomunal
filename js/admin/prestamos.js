@@ -1,278 +1,383 @@
-// ============================================
-// MÓDULO DE PRÉSTAMOS — V7 (Definitivo)
-// ============================================
-const State = {
-  socios: [], prestamos: [], pagos: [], 
-  currentUser: null, cicloActivo: null,
-  adminCache: {}, filter: 'todos', search: ''
-};
+// ============================================================
+// MÓDULO PRÉSTAMOS — V19 (tabla recreada + datos de prueba)
+// ============================================================
+const SB_URL='https://egodbeftzzwfszeowzze.supabase.co';
+const SB_KEY='sb_publishable_1H6FYo3aSaQJMIu0RHYLVA_2rj24ncg';
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 
-const $ = (id) => document.getElementById(id);
-const money = (v) => `S/ ${(Number(v) || 0).toFixed(2)}`;
-const r2 = (v) => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
-const setText = (id, val) => { const el = $(id); if (el) el.textContent = val; };
-const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
+async function sbGet(t,q=''){
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/'+t+'?'+q,{headers:H});
+    if(!r.ok){console.warn('SB',t,r.status);return [];}
+    const d=await r.json();
+    return Array.isArray(d)?d:[];
+  }catch(e){console.warn('SB err',t,e);return [];}
+}
 
-// INICIALIZACIÓN NO BLOQUEANTE
-document.addEventListener('DOMContentLoaded', () => {
+async function sbInsert(t,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t,{method:'POST',headers:{...H,'Prefer':'return=representation'},body:JSON.stringify(data)});
+  if(!r.ok){
+    const e=await r.json().catch(()=>({}));
+    throw new Error(e.message||'Error insert '+t);
+  }
+  const d=await r.json();
+  return Array.isArray(d)?d[0]:d;
+}
+
+async function sbUpdate(t,id,data){
+  const r=await fetch(SB_URL+'/rest/v1/'+t+'?id=eq.'+id,{method:'PATCH',headers:H,body:JSON.stringify(data)});
+  if(!r.ok)throw new Error('Error update '+t);
+}
+
+const $id=id=>document.getElementById(id);
+const money=v=>`S/ ${(Number(v)||0).toFixed(2)}`;
+const r2=v=>Math.round((Number(v)||0)*100)/100;
+const setText=(id,v)=>{const e=$id(id);if(e)e.textContent=v;};
+const setVal=(id,v)=>{const e=$id(id);if(e)e.value=v;};
+const toISODate=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const toISOTime=()=>{const d=new Date();return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;};
+
+const State={user:null,socios:[],prestamos:[],pagos:[],ahorros:[],ciclo:null,filter:'todos',search:'',charts:{}};
+
+// ===== TOAST =====
+function toast(title,msg,type='info',cb){
+  const t=document.createElement('div');t.className='modal';
+  const bg=type==='error'?'linear-gradient(135deg,#ef4444,#dc2626)':type==='success'?'linear-gradient(135deg,#10b981,#059669)':'var(--grad)';
+  t.innerHTML=`<div class="m-box" style="max-width:420px;text-align:center"><div class="m-head" style="background:${bg}"><h3>${title}</h3><button class="m-x" onclick="this.closest('.modal').remove()">✕</button></div><div class="m-body"><p style="margin:0;color:var(--tx);line-height:1.6">${msg}</p></div><div class="m-foot" style="justify-content:center"><button class="btn p" onclick="this.closest('.modal').remove();${cb?'('+cb.toString()+')()':''}">Aceptar</button></div></div>`;
+  document.body.appendChild(t);setTimeout(()=>t.classList.add('on'),10);
+}
+
+function confirmar(title,msg,onOk){
+  const m=$id('modalConfirm');if(!m){if(confirm(msg))onOk();return;}
+  setText('cfTitle','⚠️ '+title);
+  const cf=$id('cfMsg');if(cf)cf.innerHTML=msg;
+  const ok=$id('cfOk');if(!ok){if(confirm(msg))onOk();return;}
+  const nuevo=ok.cloneNode(true);ok.parentNode.replaceChild(nuevo,ok);
+  nuevo.addEventListener('click',()=>{m.classList.remove('on');onOk&&onOk();});
+  m.classList.add('on');
+}
+
+function openModal(id){const m=$id(id);if(m)m.classList.add('on');}
+function closeModal(id){const m=$id(id);if(m)m.classList.remove('on');}
+
+// ===== INICIO =====
+document.addEventListener('DOMContentLoaded',()=>{
   console.log('🚀 [PRESTAMOS] DOM cargado');
-  registrarEventos();
-  iniciarModulo();
+  const stored=localStorage.getItem('currentUser');
+  if(!stored){location.href='../index.html';return;}
+  try{State.user=JSON.parse(stored);}catch(e){localStorage.removeItem('currentUser');location.href='../index.html';return;}
+  if(State.user.rol!=='admin'){location.href='../socio/dashboard.html';return;}
+  initUI();initTheme();initNav();
+  loadData().then(()=>{
+    try{bindEvents();}catch(e){console.error('bindEvents:',e);}
+  });
 });
 
-async function iniciarModulo() {
-  try {
-    const stored = localStorage.getItem('currentUser');
-    if (!stored) {
-      console.warn('[PRESTAMOS] Sin sesión, redirigiendo...');
-      window.location.href = '../index.html';
-      return;
-    }
-    const user = JSON.parse(stored);
-    State.currentUser = user;
-    console.log('✅ [PRESTAMOS] Sesión:', user.nombres);
-    await cargarCiclo();
-    await cargarDatos();
-    console.log('✅ [PRESTAMOS] Módulo iniciado');
-  } catch (e) {
-    console.error('❌ [PRESTAMOS] Error en inicialización:', e.message);
+function initUI(){
+  const u=State.user;
+  setText('chipName',`${u.nombres} ${u.apellidos}`);
+  setText('chipRole',(u.cargo||'ADMIN').toUpperCase());
+  const av=$id('avText'),img=$id('avImg');
+  if(av&&img){
+    if(u.foto_url){img.src=u.foto_url;img.style.display='block';av.style.display='none';}
+    else{av.textContent=(u.nombres||'?').charAt(0).toUpperCase();}
   }
 }
 
-async function cargarCiclo() {
-  try {
-    const { data } = await window.bcClient.from('ciclos').select('*').eq('estado','activo').maybeSingle();
-    State.cicloActivo = data;
-  } catch(e){}
-}
-
-async function cargarDatos() {
-  try {
-    const { data: socios } = await window.bcClient.from('usuarios').select('*').eq('rol','socio').order('nombres');
-    State.socios = socios || [];
-    
-    const { data: prestamos } = await window.bcClient.from('prestamos').select('*').order('created_at',{ascending:false});
-    State.prestamos = prestamos || [];
-    
-    const { data: pagos } = await window.bcClient.from('pagos_prestamo').select('*').order('fecha_pago',{ascending:false});
-    State.pagos = pagos || [];
-    
-    await preloadAdmins([...State.prestamos.map(p=>p.aprobado_por), ...State.pagos.map(p=>p.registrado_por)]);
-    renderKpis();
-    renderTabla();
-  } catch(e) { console.error('Error cargando datos:', e); }
-}
-
-async function preloadAdmins(ids) {
-  const validIds = [...new Set(ids||[])].filter(id => id && !State.adminCache[id]);
-  if(!validIds.length) return;
-  try {
-    const { data } = await window.bcClient.from('usuarios').select('id,nombres,apellidos').in('id',validIds);
-    if(data) data.forEach(u => State.adminCache[u.id] = `${u.nombres} ${u.apellidos}`);
-  } catch(e){}
-}
-
-function getAdminName(id) { return id ? (State.adminCache[id] || 'Administrador') : 'Sistema'; }
-function getSocio(id) { return State.socios.find(s => s.id === id); }
-function nombreSocio(id) { const s=getSocio(id); return s ? `${s.nombres} ${s.apellidos}` : '—'; }
-
-// EVENTOS CON DELEGACIÓN
-function registrarEventos() {
-  document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-action]');
-    if(!t) return;
-    const action = t.dataset.action;
-    const id = t.dataset.id;
-    
-    switch(action) {
-      case 'nuevo-prestamo': abrirModalPrestamo(); break;
-      case 'guardar-prestamo': guardarPrestamo(); break;
-      case 'abrir-pago': abrirModalPago(id); break;
-      case 'guardar-pago': guardarPago(); break;
-      case 'ver-detalle': verDetalle(id); break;
-      case 'eliminar': eliminarPrestamo(id); break;
-      case 'cerrar-modal': cerrarModal(t.dataset.modal); break;
-    }
+function initTheme(){
+  const t=$id('themeToggle');if(!t)return;
+  t.addEventListener('click',()=>{
+    const dark=document.body.style.getPropertyValue('--bg')==='#f1f5f9';
+    if(dark){document.body.style.cssText='';t.textContent='🌙';localStorage.setItem('bc_theme','dark');}
+    else{document.body.style.setProperty('--bg','#f1f5f9');document.body.style.setProperty('--card','#ffffff');document.body.style.setProperty('--card2','#f8fafc');document.body.style.setProperty('--tx','#1e293b');document.body.style.setProperty('--tx2','#64748b');document.body.style.setProperty('--tx3','#94a3b8');document.body.style.setProperty('--line','#e2e8f0');t.textContent='☀️';localStorage.setItem('bc_theme','light');}
+    renderCharts();
   });
+}
 
-  const searchInput = $('searchPrestamos');
-  if(searchInput) searchInput.addEventListener('input', (e) => { State.search=e.target.value.toLowerCase(); renderTabla(); });
+function initNav(){
+  const sb=$id('sidebar'),ov=$id('overlay');
+  if(sb&&ov){
+    $id('burger')?.addEventListener('click',()=>{sb.classList.add('open');ov.classList.add('on');});
+    ov.addEventListener('click',()=>{sb.classList.remove('open');ov.classList.remove('on');});
+  }
+  $id('chipBtn')?.addEventListener('click',e=>{e.stopPropagation();$id('pop')?.classList.toggle('on');});
+  document.addEventListener('click',()=>$id('pop')?.classList.remove('on'));
+  $id('popLogout')?.addEventListener('click',()=>{$id('pop')?.classList.remove('on');localStorage.removeItem('currentUser');location.href='../index.html';});
+  $id('btnLogoutTop')?.addEventListener('click',()=>{localStorage.removeItem('currentUser');location.href='../index.html';});
+}
+
+// ===== BIND EVENTS =====
+function bindEvents(){
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',e=>{const m=e.target.closest('.modal');if(m)m.classList.remove('on');}));
+  document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('on');}));
   
-  document.addEventListener('click', (e) => {
-    const pill = e.target.closest('.pill');
-    if(pill && pill.dataset.filter) {
-      document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
-      pill.classList.add('active');
-      State.filter = pill.dataset.filter;
-      renderTabla();
-    }
-  });
-
-  ['prestamoMonto','prestamoTasa','prestamoPlazo'].forEach(id => {
-    const el=$(id); if(el) el.addEventListener('input', calcularResumen);
-  });
-}
-
-function cerrarModal(id) { const m=$(id); if(m) m.classList.remove('active'); }
-
-function abrirModalPrestamo() {
-  const sel = $('prestamoSocio');
-  if(sel) {
-    sel.innerHTML = '<option value="">— Seleccionar Socio —</option>' + 
-      State.socios.map(s => `<option value="${s.id}">${s.nombres} ${s.apellidos} (DNI: ${s.dni})</option>`).join('');
-  }
-  setVal('prestamoTasa','10'); setVal('prestamoPlazo','4');
-  calcularResumen();
-  const m = $('modalPrestamo'); if(m) m.classList.add('active');
-}
-
-function calcularResumen() {
-  const m=parseFloat($('prestamoMonto')?.value)||0, t=parseFloat($('prestamoTasa')?.value)||0, p=parseInt($('prestamoPlazo')?.value)||0;
-  const c=$('resumenPrestamo');
-  if(m>0 && t>0 && p>0) {
-    const i=r2(m*t/100), tot=r2(m+i), cu=r2(tot/p);
-    setText('resInteres',money(i)); setText('resTotal',money(tot)); setText('resCuota',money(cu));
-    setText('resVence', new Date(Date.now()+p*7*864e5).toLocaleDateString('es-PE'));
-    if(c) c.style.display='block';
-  } else if(c) c.style.display='none';
-}
-
-async function guardarPrestamo() {
-  const btn=$('savePrestamoBtn'); if(btn){btn.disabled=true;btn.textContent='Desembolsando...';}
-  try {
-    const sid=$('prestamoSocio').value, m=r2(parseFloat($('prestamoMonto').value)||0), t=parseFloat($('prestamoTasa').value)||0, p=parseInt($('prestamoPlazo').value)||0;
-    if(!sid||m<=0||t<=0||p<=0) throw new Error('Completa todos los campos correctamente');
-    
-    const i=r2(m*t/100), tot=r2(m+i), cu=r2(tot/p);
-    const ahora=new Date();
-    
-    const { error } = await window.bcClient.from('prestamos').insert([{
-      usuario_id:sid, monto_solicitado:m, monto_total:tot, monto_interes:i, tasa_interes:t,
-      plazo_semanas:p, cuota_semanal:cu, saldo_pendiente:tot, capital_pagado:0, interes_pagado:0,
-      estado:'activo', fecha_aprobacion:ahora.toISOString(), hora_registro:ahora.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),
-      fecha_vencimiento:new Date(ahora.getTime()+p*7*864e5).toISOString().split('T')[0],
-      aprobado_por:State.currentUser.id, ciclo_id:State.cicloActivo?.id||null
-    }]).select().single();
-    
-    if(error) throw error;
-    alert(`✅ Préstamo desembolsado: ${money(tot)} total, ${money(cu)}/sem`);
-    cerrarModal('modalPrestamo'); await cargarDatos();
-  } catch(err) { alert('❌ '+err.message); }
-  finally { if(btn){btn.disabled=false;btn.textContent='Desembolsar';} }
-}
-
-function abrirModalPago(pid) {
-  const sel=$('pagoPrestamo');
-  if(sel) {
-    const activos=State.prestamos.filter(p=>p.estado!=='pagado');
-    sel.innerHTML='<option value="">— Seleccionar —</option>'+activos.map(p=>{
-      const s=getSocio(p.usuario_id);
-      return `<option value="${p.id}" ${p.id===pid?'selected':''}>${s?s.nombres+' '+s.apellidos:'—'} — Saldo ${money(p.saldo_pendiente)}</option>`;
-    }).join('');
-  }
-  setVal('pagoCapital',0); setVal('pagoInteres',0); setVal('pagoComision',0); setVal('pagoMetodo','Efectivo');
-  const m=$('modalPago'); if(m) m.classList.add('active');
-}
-
-async function guardarPago() {
-  const btn=$('savePagoBtn'); if(btn){btn.disabled=true;btn.textContent='Registrando...';}
-  try {
-    const pid=$('pagoPrestamo')?.value;
-    const cap=r2(parseFloat($('pagoCapital')?.value)||0), inte=r2(parseFloat($('pagoInteres')?.value)||0), com=r2(parseFloat($('pagoComision')?.value)||0);
-    if(!pid||(cap<=0&&inte<=0)) throw new Error('Selecciona préstamo e ingresa montos');
-    
-    const p=State.prestamos.find(x=>x.id===pid); if(!p) throw new Error('Préstamo no encontrado');
-    const tot=r2(cap+inte+com);
-    if(tot>parseFloat(p.saldo_pendiente)+0.01) throw new Error(`Pago excede saldo (${money(p.saldo_pendiente)})`);
-    
-    const ahora=new Date();
-    await window.bcClient.from('pagos_prestamo').insert([{
-      prestamo_id:pid, usuario_id:p.usuario_id, monto_capital:cap, monto_interes:inte, comision:com, monto_total:tot,
-      metodo_pago:$('pagoMetodo')?.value||'Efectivo', numero_operacion:$('pagoOperacion')?.value||null,
-      fecha_pago:ahora.toISOString().split('T')[0], hora_registro:ahora.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}),
-      registrado_por:State.currentUser.id
-    }]);
-    
-    const ns=Math.max(0,r2(parseFloat(p.saldo_pendiente)-tot));
-    await window.bcClient.from('prestamos').update({
-      capital_pagado:r2(parseFloat(p.capital_pagado||0)+cap), interes_pagado:r2(parseFloat(p.interes_pagado||0)+inte),
-      saldo_pendiente:ns, estado:ns<=0?'pagado':p.estado
-    }).eq('id',pid);
-    
-    alert(ns<=0?'🎉 ¡Liquidado!':'✅ Pago registrado');
-    cerrarModal('modalPago'); await cargarDatos();
-  } catch(err) { alert('❌ '+err.message); }
-  finally { if(btn){btn.disabled=false;btn.textContent='Registrar Pago';} }
-}
-
-function verDetalle(id) {
-  const p=State.prestamos.find(x=>x.id===id); if(!p) return;
-  const s=getSocio(p.usuario_id), pagos=State.pagos.filter(d=>d.prestamo_id===id);
-  const prog=p.monto_total>0?Math.round(((parseFloat(p.monto_total)-parseFloat(p.saldo_pendiente))/parseFloat(p.monto_total))*100):0;
-  const body=$('detallePrestamoBody'); if(!body) return;
+  const safe=(el,fn,label)=>{if(el)el.addEventListener('click',e=>{try{fn(e);}catch(err){console.error(label,err);toast('Error',err.message,'error');}});};
   
-  body.innerHTML=`
-    <div style="display:flex;justify-content:space-between;border-bottom:2px solid var(--line);padding-bottom:12px;margin-bottom:16px">
-      <div><strong style="font-size:1.1rem">${s?s.nombres+' '+s.apellidos:'—'}</strong><br><small>DNI: ${s?.dni||'—'}</small></div>
-      <span class="status-badge ${p.estado==='moratorio'?'status-moratorio':p.estado==='pagado'?'status-pagado':'status-activo'}">${(p.estado||'').toUpperCase()}</span>
-    </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      ${[['👤 Aprobado por',getAdminName(p.aprobado_por)],['📅 Fecha',p.fecha_aprobacion?new Date(p.fecha_aprobacion).toLocaleDateString('es-PE'):'—'],
-         ['🕐 Hora',p.hora_registro||'—'],['💰 Total',money(p.monto_total)],['📉 Saldo',money(p.saldo_pendiente)]].map(x=>`
-        <div style="background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px">
-          <div style="font-size:.68rem;color:var(--tx2);text-transform:uppercase;font-weight:700">${x[0]}</div>
-          <div style="font-weight:600">${x[1]}</div></div>`).join('')}
-    </div>
-    <div style="margin:16px 0"><div style="display:flex;justify-content:space-between;font-size:.8rem"><span>Progreso</span><strong>${prog}%</strong></div>
-      <div style="background:var(--line);border-radius:8px;height:10px;overflow:hidden;margin-top:4px">
-      <div style="width:${prog}%;height:100%;background:linear-gradient(90deg,#10b981,#34d399)"></div></div></div>
-    <h4>💳 Pagos (${pagos.length})</h4>
-    ${pagos.length?pagos.map(x=>`<div style="font-size:.82rem;padding:6px 0;border-bottom:1px solid var(--line)">
-      ${x.fecha_pago} 🕐${x.hora_registro||''} — <strong>${money(x.monto_total)}</strong></div>`).join(''):'<p style="color:var(--tx2)">Sin pagos</p>'}`;
-      
-  const m=$('modalDetallePrestamo'); if(m) m.classList.add('active');
+  safe($id('btnNuevoPrestamo'),abrirModalPrestamo,'nuevoPrestamo');
+  safe($id('btnRegistrarPago'),()=>abrirModalPago(null),'registrarPago');
+  safe($id('btnExportar'),exportCSV,'exportar');
+  safe($id('savePrestamoBtn'),guardarPrestamo,'savePrestamo');
+  safe($id('savePagoBtn'),guardarPago,'savePago');
+  
+  ['prestamoMonto','prestamoTasa','prestamoPlazo','prestamoSocio'].forEach(id=>{const el=$id(id);if(el)el.addEventListener('input',calcularResumen);});
+  
+  const s=$id('searchPrestamos');if(s)s.addEventListener('input',e=>{State.search=e.target.value.toLowerCase();renderTabla();});
+  
+  $id('pills')?.addEventListener('click',e=>{const p=e.target.closest('.pill');if(!p)return;document.querySelectorAll('.pill').forEach(x=>x.classList.remove('on'));p.classList.add('on');State.filter=p.dataset.f;renderTabla();});
+  
+  const pm=$id('pagoMetodo');if(pm)pm.addEventListener('change',e=>{const g=$id('pagoGrupoOp');if(g)g.style.display=e.target.value==='efectivo'?'none':'block';});
+  
+  const pp=$id('pagoPrestamo');if(pp)pp.addEventListener('change',e=>{
+    const p=State.prestamos.find(x=>x.id===e.target.value);
+    if(p){setVal('pagoCapital',(parseFloat(p.cuota_semanal)||0).toFixed(2));setText('pagoSaldo',`Saldo: ${money(p.saldo_pendiente)}`);}
+  });
+  console.log('✅ [PRESTAMOS] Eventos registrados');
 }
 
-async function eliminarPrestamo(id) {
-  const p=State.prestamos.find(x=>x.id===id); if(!p) return;
-  if(!confirm(`¿Eliminar préstamo de ${nombreSocio(p.usuario_id)} por ${money(p.monto_total)}?`)) return;
-  try {
-    await window.bcClient.from('prestamos').delete().eq('id',id);
-    alert('✅ Eliminado'); await cargarDatos();
-  } catch(e) { alert('❌ '+e.message); }
+// ===== CARGA DE DATOS =====
+async function loadData(){
+  try{
+    State.socios=await sbGet('usuarios','rol=eq.socio&select=id,dni,nombres,apellidos,estado,foto_url');
+    State.prestamos=await sbGet('prestamos','select=*&order=created_at.desc');
+    State.pagos=await sbGet('pagos_prestamo','select=*&order=fecha_pago.desc');
+    State.ahorros=await sbGet('ahorros','select=id,usuario_id,monto');
+    State.ciclo=(await sbGet('ciclos','estado=eq.activo&limit=1'))[0]||null;
+    
+    // Marcar morosos
+    const hoy=toISODate();
+    for(const p of State.prestamos){
+      if(p.estado==='activo'&&p.fecha_vencimiento&&p.fecha_vencimiento<hoy&&parseFloat(p.saldo_pendiente)>0){
+        await sbUpdate('prestamos',p.id,{estado:'moratorio'});p.estado='moratorio';
+      }
+    }
+    
+    setText('bSocios',State.socios.length);
+    renderStats();renderCharts();renderTabla();
+    console.log(`✅ [PRESTAMOS] ${State.prestamos.length} préstamos, ${State.pagos.length} pagos`);
+  }catch(e){console.error(e);toast('Error de Carga',e.message,'error');}
 }
 
-function renderKpis() {
-  const a=State.prestamos.filter(p=>p.estado==='activo').length;
-  const m=State.prestamos.filter(p=>p.estado==='moratorio').length;
-  const p=State.prestamos.filter(p=>p.estado==='pagado').length;
-  setText('kpiActivos',a); setText('kpiMoratorios',m); setText('kpiPagados',p);
-  setText('countTodos',State.prestamos.length); setText('countActivos',a); setText('countMorosos',m); setText('countPagados',p);
+// ===== KPIs =====
+function renderStats(){
+  const activos=State.prestamos.filter(p=>p.estado!=='pagado');
+  const enCampo=activos.reduce((s,p)=>s+(parseFloat(p.saldo_pendiente)||0),0);
+  const morosos=State.prestamos.filter(p=>p.estado==='moratorio').length;
+  const interes=State.pagos.reduce((s,d)=>s+(parseFloat(d.monto_interes||0)||0),0);
+  const caja=(State.ahorros.reduce((s,a)=>s+(parseFloat(a.monto)||0),0))+interes-enCampo;
+  
+  setText('kTotal',State.prestamos.length);
+  setText('kCampo',money(enCampo));
+  setText('kMorosos',morosos);
+  setText('kInteres',money(interes));
+  setText('kCaja',money(caja));
+  setText('cTodos',State.prestamos.length);
+  setText('cActivos',State.prestamos.filter(p=>p.estado==='activo').length);
+  setText('cMorosos',morosos);
+  setText('cPagados',State.prestamos.filter(p=>p.estado==='pagado').length);
+  setText('bPrestamos',State.prestamos.filter(p=>p.estado!=='pagado').length);
 }
 
-function renderTabla() {
-  const tb=$('tbodyPrestamos'); if(!tb) return;
+// ===== GRÁFICOS =====
+function renderCharts(){
+  if(typeof Chart==='undefined'){console.warn('Chart.js NO cargado');return;}
+  const dark=document.body.style.getPropertyValue('--bg')==='#f1f5f9';
+  const txt=dark?'#64748b':'#94a3b8';
+  
+  const cnt={activo:0,moratorio:0,pagado:0};
+  State.prestamos.forEach(p=>{if(p.estado)cnt[p.estado]=(cnt[p.estado]||0)+1;});
+  
+  if(State.charts.estado)State.charts.estado.destroy();
+  const e1=$id('chEstado');
+  if(e1){
+    State.charts.estado=new Chart(e1,{
+      type:'doughnut',
+      data:{labels:['Activos','Morosos','Pagados'],datasets:[{data:[cnt.activo,cnt.moratorio,cnt.pagado],backgroundColor:['#10b981','#ef4444','#3b82f6'],borderWidth:0}]},
+      options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{color:txt}}}}
+    });
+  }
+  
+  const top={};
+  State.prestamos.filter(p=>p.estado!=='pagado').forEach(p=>{
+    const s=State.socios.find(x=>x.id===p.usuario_id);
+    const n=s?`${s.nombres} ${s.apellidos}`:'—';
+    top[n]=(top[n]||0)+parseFloat(p.saldo_pendiente||0);
+  });
+  const ord=Object.entries(top).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  
+  if(State.charts.socios)State.charts.socios.destroy();
+  const e2=$id('chSocios');
+  if(e2){
+    State.charts.socios=new Chart(e2,{
+      type:'bar',
+      data:{labels:ord.map(x=>x[0].length>16?x[0].slice(0,16)+'…':x[0]),datasets:[{label:'Saldo (S/)',data:ord.map(x=>x[1]),backgroundColor:'#a855f7',borderRadius:8}]},
+      options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:txt},grid:{color:dark?'#e2e8f0':'#334155'}},y:{ticks:{color:txt},grid:{display:false}}}}
+    });
+  }
+}
+
+// ===== TABLA =====
+const nombreSocio=id=>{const s=State.socios.find(x=>x.id===id);return s?`${s.nombres} ${s.apellidos}`:'—';};
+const dniSocio=id=>{const s=State.socios.find(x=>x.id===id);return s?s.dni:'—';};
+
+function renderTabla(){
+  const tb=$id('tbodyPrestamos');if(!tb)return;
   let rows=State.prestamos;
-  if(State.filter!=='todos') rows=rows.filter(p=>p.estado===State.filter);
-  if(State.search) rows=rows.filter(p=>nombreSocio(p.usuario_id).toLowerCase().includes(State.search));
+  if(State.filter!=='todos')rows=rows.filter(p=>p.estado===State.filter);
+  if(State.search)rows=rows.filter(p=>nombreSocio(p.usuario_id).toLowerCase().includes(State.search)||dniSocio(p.usuario_id).includes(State.search));
   
-  if(!rows.length) { tb.innerHTML='<tr><td colspan="8" style="text-align:center;padding:30px">📭 Sin préstamos</td></tr>'; return; }
+  setText('tblCount',`${rows.length} préstamo(s)`);
+  if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="empty">📭 Sin préstamos</td></tr>';return;}
   
   tb.innerHTML=rows.map(p=>{
-    const prog=p.monto_total>0?Math.round(((parseFloat(p.monto_total)-parseFloat(p.saldo_pendiente))/parseFloat(p.monto_total))*100):0;
-    const cls=p.estado==='moratorio'?'status-moratorio':p.estado==='pagado'?'status-pagado':'status-activo';
+    const mt=parseFloat(p.monto_total)||0,sp=parseFloat(p.saldo_pendiente)||0;
+    const prog=mt>0?Math.round(((mt-sp)/mt)*100):0;
     return `<tr>
-      <td><strong>${nombreSocio(p.usuario_id)}</strong><br><small style="color:var(--tx2)">DNI: ${getSocio(p.usuario_id)?.dni||'—'}</small></td>
-      <td><strong>${money(p.monto_solicitado||p.monto_total)}</strong><br><small>${p.tasa_interes||0}% · ${p.plazo_semanas||0} sem</small></td>
+      <td><div class="socio-cell"><div class="socio-av">${(nombreSocio(p.usuario_id)||'?').charAt(0)}</div><div><div class="socio-name">${nombreSocio(p.usuario_id)}</div><div class="socio-dni">DNI: ${dniSocio(p.usuario_id)}</div></div></div></td>
+      <td style="font-weight:700">${money(p.monto_solicitado)}</td>
+      <td>${p.tasa_interes||10}%</td>
+      <td>${money(mt)}</td>
+      <td style="color:${sp>0?'var(--err)':'var(--ok)'};font-weight:700">${money(sp)}<div class="prog-wrap"><div class="prog-fill" style="width:${prog}%"></div></div></td>
       <td>${money(p.cuota_semanal)}</td>
-      <td><strong style="color:${p.saldo_pendiente>0?'var(--err)':'var(--ok)'}">${money(p.saldo_pendiente)}</strong><br><small>${prog}% pagado</small></td>
-      <td>${p.fecha_vencimiento?new Date(p.fecha_vencimiento).toLocaleDateString('es-PE'):'—'}</td>
-      <td>👤 ${getAdminName(p.aprobado_por)}</td>
-      <td><span class="status-badge ${cls}">${(p.estado||'').toUpperCase()}</span></td>
-      <td><div class="action-btns">
-        <button class="action-btn" data-action="ver-detalle" data-id="${p.id}">👁️</button>
-        ${p.estado!=='pagado'?`<button class="action-btn" data-action="abrir-pago" data-id="${p.id}">💵</button>`:''}
-        <button class="action-btn" data-action="eliminar" data-id="${p.id}">🗑️</button>
+      <td style="font-size:.8rem">${p.fecha_vencimiento||'—'}</td>
+      <td><span class="badge ${p.estado}">${(p.estado||'').toUpperCase()}</span></td>
+      <td style="text-align:right"><div class="action-btns" style="justify-content:flex-end">
+        <button class="action-btn plus" onclick="abrirModalPago('${p.id}')" title="Registrar pago">💳</button>
+        <button class="action-btn del" onclick="eliminarPrestamo('${p.id}')" title="Eliminar">🗑️</button>
       </div></td></tr>`;
   }).join('');
 }
+
+// ===== MODAL PRÉSTAMO =====
+function abrirModalPrestamo(){
+  const sel=$id('prestamoSocio');if(!sel){toast('Error','No existe #prestamoSocio','error');return;}
+  sel.innerHTML='<option value="">— Seleccionar Socio —</option>'+State.socios.filter(s=>s.estado==='activo').map(s=>{
+    const ah=State.ahorros.filter(a=>a.usuario_id===s.id).reduce((x,a)=>x+(parseFloat(a.monto)||0),0);
+    return `<option value="${s.id}">${s.nombres} ${s.apellidos} (DNI ${s.dni}) — Cap: ${money(r2(ah*3))}</option>`;
+  }).join('');
+  sel.value='';setVal('prestamoMonto','');setVal('prestamoTasa','10');setVal('prestamoPlazo','12');
+  setVal('prestamoAval','');setVal('prestamoObs','');
+  const rp=$id('resumenPrestamo');if(rp)rp.classList.remove('show');
+  setText('prestamoCap','Capacidad: —');
+  const b=$id('savePrestamoBtn');if(b){b.disabled=false;b.textContent='💾 Desembolsar';}
+  openModal('modalPrestamo');
+}
+
+function calcularResumen(){
+  const uid=$id('prestamoSocio')?.value;const m=r2(parseFloat($id('prestamoMonto')?.value)||0);const t=parseFloat($id('prestamoTasa')?.value)||0;const pl=parseInt($id('prestamoPlazo')?.value)||1;
+  if(uid){const ah=State.ahorros.filter(a=>a.usuario_id===uid).reduce((x,a)=>x+(parseFloat(a.monto)||0),0);setText('prestamoCap',`💡 Cap: ${money(r2(ah*3))}`);}
+  const rp=$id('resumenPrestamo');
+  if(m>0){const i=r2(m*(t/100)),tot=r2(m+i),cu=r2(tot/pl);setText('resInteres',money(i));setText('resTotal',money(tot));setText('resCuota',money(cu));setText('resVence',new Date(Date.now()+pl*7*864e5).toISOString().split('T')[0]);if(rp)rp.classList.add('show');}
+  else if(rp)rp.classList.remove('show');
+}
+
+async function guardarPrestamo(){
+  const btn=$id('savePrestamoBtn');const uid=$id('prestamoSocio')?.value;const m=r2(parseFloat($id('prestamoMonto')?.value)||0);const t=parseFloat($id('prestamoTasa')?.value)||0;const pl=parseInt($id('prestamoPlazo')?.value)||0;
+  if(!uid){toast('Atención','Selecciona un socio.','warning');return;}
+  if(m<50){toast('Atención','Monto mínimo S/ 50.00.','warning');return;}
+  if(!pl){toast('Atención','Selecciona un plazo.','warning');return;}
+  const socio=State.socios.find(s=>s.id===uid);
+  const ah=State.ahorros.filter(a=>a.usuario_id===uid).reduce((x,a)=>x+(parseFloat(a.monto)||0),0);
+  if(m>ah*3){toast('Monto Excedido',`Capacidad: ${money(r2(ah*3))}`,'error');return;}
+  
+  if(btn){btn.disabled=true;btn.textContent='Desembolsando...';}
+  try{
+    const i=r2(m*(t/100)),tot=r2(m+i),cu=r2(tot/pl);
+    const venc=new Date(Date.now()+pl*7*864e5).toISOString().split('T')[0];
+    
+    await sbInsert('prestamos',{
+      usuario_id:uid,
+      monto_solicitado:m,
+      monto_total:tot,
+      monto_interes:i,
+      tasa_interes:t,
+      plazo_semanas:pl,
+      cuota_semanal:cu,
+      saldo_pendiente:tot,
+      capital_pagado:0,
+      interes_pagado:0,
+      estado:'activo',
+      fecha_desembolso:toISODate(),
+      fecha_vencimiento:venc,
+      semana_numero:Math.ceil(new Date().getDate()/7),
+      ciclo_id:State.ciclo?State.ciclo.id:null,
+      aval:$id('prestamoAval')?.value.trim()||null,
+      observaciones:$id('prestamoObs')?.value.trim()||null,
+      aprobado_por:State.user.id,
+      hora_registro:toISOTime()
+    });
+    
+    closeModal('modalPrestamo');
+    toast('Préstamo Desembolsado',`✅ ${socio?socio.nombres:''} · Total ${money(tot)} · Cuota ${money(cu)}/sem`,'success',loadData);
+  }catch(e){toast('Error al Desembolsar',e.message,'error');}
+  finally{if(btn){btn.disabled=false;btn.textContent='💾 Desembolsar';}}
+}
+
+// ===== MODAL PAGO =====
+function abrirModalPago(pid){
+  const sel=$id('pagoPrestamo');if(!sel){toast('Error','No existe #pagoPrestamo','error');return;}
+  sel.innerHTML='<option value="">— Seleccionar —</option>'+State.prestamos.filter(p=>p.estado!=='pagado').map(p=>`<option value="${p.id}">${nombreSocio(p.usuario_id)} · Saldo ${money(p.saldo_pendiente)}</option>`).join('');
+  if(pid)sel.value=pid;
+  setVal('pagoCapital','0');setVal('pagoInteres','0');setVal('pagoComision','0');setVal('pagoMetodo','efectivo');setVal('pagoOperacion','');setVal('pagoObs','');
+  const g=$id('pagoGrupoOp');if(g)g.style.display='none';
+  const p=State.prestamos.find(x=>x.id===sel.value);
+  if(p){setVal('pagoCapital',(parseFloat(p.cuota_semanal)||0).toFixed(2));setText('pagoSaldo',`Saldo: ${money(p.saldo_pendiente)}`);}
+  else setText('pagoSaldo','Saldo: —');
+  const b=$id('savePagoBtn');if(b){b.disabled=false;b.textContent='💾 Registrar Pago';}
+  openModal('modalPago');
+}
+
+async function guardarPago(){
+  const btn=$id('savePagoBtn');const pid=$id('pagoPrestamo')?.value;
+  const cap=r2(parseFloat($id('pagoCapital')?.value)||0),int=r2(parseFloat($id('pagoInteres')?.value)||0),com=r2(parseFloat($id('pagoComision')?.value)||0);
+  const tot=r2(cap+int+com);const met=$id('pagoMetodo')?.value||'efectivo';const op=$id('pagoOperacion')?.value.trim();
+  if(!pid){toast('Atención','Selecciona un préstamo.','warning');return;}
+  if(tot<=0){toast('Atención','El pago debe ser mayor a 0.','warning');return;}
+  if(met!=='efectivo'&&!op){toast('Atención','Ingresa el N° de operación.','warning');return;}
+  const p=State.prestamos.find(x=>x.id===pid);if(!p){toast('Error','Préstamo no encontrado','error');return;}
+  if(tot>parseFloat(p.saldo_pendiente)+0.01){toast('Error',`Pago excede saldo.`,'error');return;}
+  
+  if(btn){btn.disabled=true;btn.textContent='Registrando...';}
+  try{
+    await sbInsert('pagos_prestamo',{
+      prestamo_id:pid,
+      usuario_id:p.usuario_id,
+      monto_capital:cap,
+      monto_interes:int,
+      comision:com,
+      monto_total:tot,
+      metodo_pago:met,
+      numero_operacion:op||null,
+      fecha_pago:new Date().toISOString(),
+      hora_registro:toISOTime(),
+      registrado_por:State.user.id,
+      observaciones:$id('pagoObs')?.value.trim()||null
+    });
+    
+    const ns=r2(parseFloat(p.saldo_pendiente)-tot);
+    await sbUpdate('prestamos',pid,{saldo_pendiente:Math.max(0,ns),capital_pagado:r2((parseFloat(p.capital_pagado)||0)+cap),interes_pagado:r2((parseFloat(p.interes_pagado)||0)+int),estado:ns<=0?'pagado':p.estado});
+    
+    closeModal('modalPago');
+    toast('Pago Registrado',`💳 ${money(tot)} · Nuevo saldo ${money(Math.max(0,ns))}`,'success',loadData);
+  }catch(e){toast('Error al Registrar Pago',e.message,'error');}
+  finally{if(btn){btn.disabled=false;btn.textContent='💾 Registrar Pago';}}
+}
+
+function eliminarPrestamo(id){
+  const p=State.prestamos.find(x=>x.id===id);if(!p)return;
+  confirmar('Eliminar',`¿Eliminar préstamo de ${nombreSocio(p.usuario_id)}?`,async()=>{
+    try{await fetch(SB_URL+'/rest/v1/prestamos?id=eq.'+id,{method:'DELETE',headers:H});toast('Eliminado','OK','success',loadData);}catch(e){toast('Error',e.message,'error');}
+  });
+}
+
+function exportCSV(){
+  if(!State.prestamos.length){toast('Sin datos','No hay préstamos.','info');return;}
+  const rows=[['Socio','DNI','Principal','Total','Saldo','Estado']];
+  State.prestamos.forEach(p=>rows.push([nombreSocio(p.usuario_id),dniSocio(p.usuario_id),parseFloat(p.monto_solicitado).toFixed(2),parseFloat(p.monto_total).toFixed(2),parseFloat(p.saldo_pendiente).toFixed(2),p.estado||'']));
+  const csv=rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:'text/csv;charset=utf-8;'}));a.download='prestamos.csv';a.click();
+  toast('Exportado','CSV descargado.','success');
+}
+
+window.abrirModalPrestamo=abrirModalPrestamo;window.guardarPrestamo=guardarPrestamo;
+window.abrirModalPago=abrirModalPago;window.guardarPago=guardarPago;
+window.eliminarPrestamo=eliminarPrestamo;window.calcularResumen=calcularResumen;window.exportCSV=exportCSV;
