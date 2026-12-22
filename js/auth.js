@@ -10,22 +10,23 @@ document.addEventListener('DOMContentLoaded', () => {
         const errorMsg = document.getElementById('errorMsg');
 
         if (!window.bcClient) {
-            alert("Error: No hay conexión con la base de datos");
+            showError(errorMsg, "Error: No hay conexión con la base de datos");
             return;
         }
 
         try {
             // Buscar usuario DIRECTAMENTE en la tabla (sin Auth)
-            const { data: user, error } = await window.bcClient
+            const { data: users, error } = await window.bcClient
                 .from('usuarios')
                 .select('*')
-                .eq('dni', dni)
-                .single();
+                .eq('dni', dni);
 
-            if (error || !user) {
+            if (error || !users || users.length === 0) {
                 showError(errorMsg, '❌ DNI o contraseña incorrectos');
                 return;
             }
+
+            const user = users[0]; // Tomar el primer resultado
 
             // Verificar contraseña (asegúrate que la columna se llame 'contrasena')
             if (user.contrasena !== password && user.password !== password) {
