@@ -16,22 +16,27 @@ const setVal = (id, val) => { const el = $(id); if (el) el.value = val; };
 // INICIALIZACIÓN NO BLOQUEANTE
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🚀 [PRESTAMOS] DOM cargado');
-  registrarEventos(); // Registra botones PRIMERO
-  iniciarModulo();    // Carga datos DESPUÉS
+  registrarEventos();
+  iniciarModulo();
 });
 
 async function iniciarModulo() {
   try {
     const stored = localStorage.getItem('currentUser');
-    if (!stored) { location.href = '../index.html'; return; }
-    
-    State.currentUser = JSON.parse(stored);
-    console.log('✅ [PRESTAMOS] Sesión:', State.currentUser.nombres);
-    
+    if (!stored) {
+      console.warn('[PRESTAMOS] Sin sesión, redirigiendo...');
+      window.location.href = '../index.html';
+      return;
+    }
+    const user = JSON.parse(stored);
+    State.currentUser = user;
+    console.log('✅ [PRESTAMOS] Sesión:', user.nombres);
     await cargarCiclo();
     await cargarDatos();
     console.log('✅ [PRESTAMOS] Módulo iniciado');
-  } catch (e) { console.error('❌ [PRESTAMOS] Error:', e.message); }
+  } catch (e) {
+    console.error('❌ [PRESTAMOS] Error en inicialización:', e.message);
+  }
 }
 
 async function cargarCiclo() {
@@ -53,7 +58,8 @@ async function cargarDatos() {
     State.pagos = pagos || [];
     
     await preloadAdmins([...State.prestamos.map(p=>p.aprobado_por), ...State.pagos.map(p=>p.registrado_por)]);
-    renderKpis(); renderTabla();
+    renderKpis();
+    renderTabla();
   } catch(e) { console.error('Error cargando datos:', e); }
 }
 
@@ -70,7 +76,7 @@ function getAdminName(id) { return id ? (State.adminCache[id] || 'Administrador'
 function getSocio(id) { return State.socios.find(s => s.id === id); }
 function nombreSocio(id) { const s=getSocio(id); return s ? `${s.nombres} ${s.apellidos}` : '—'; }
 
-// EVENTOS CON DELEGACIÓN (Nunca fallan)
+// EVENTOS CON DELEGACIÓN
 function registrarEventos() {
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-action]');
@@ -89,7 +95,6 @@ function registrarEventos() {
     }
   });
 
-  // Búsqueda y filtros
   const searchInput = $('searchPrestamos');
   if(searchInput) searchInput.addEventListener('input', (e) => { State.search=e.target.value.toLowerCase(); renderTabla(); });
   
@@ -103,13 +108,11 @@ function registrarEventos() {
     }
   });
 
-  // Resumen en tiempo real
   ['prestamoMonto','prestamoTasa','prestamoPlazo'].forEach(id => {
     const el=$(id); if(el) el.addEventListener('input', calcularResumen);
   });
 }
 
-// MODALES Y LÓGICA
 function cerrarModal(id) { const m=$(id); if(m) m.classList.remove('active'); }
 
 function abrirModalPrestamo() {

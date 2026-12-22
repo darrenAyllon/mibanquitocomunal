@@ -22,25 +22,36 @@ document.addEventListener('DOMContentLoaded', () => {
 async function iniciarModulo() {
   try {
     const stored = localStorage.getItem('currentUser');
-    if (!stored) { location.href = '../index.html'; return; }
-    State.currentUser = JSON.parse(stored);
-    console.log('✅ [MULTAS] Sesión:', State.currentUser.nombres);
-    
-    await Promise.all([cargarCiclo(), cargarConfig(), cargarSocios()]);
+    if (!stored) {
+      console.warn('[MULTAS] Sin sesión, redirigiendo...');
+      window.location.href = '../index.html';
+      return;
+    }
+    const user = JSON.parse(stored);
+    State.currentUser = user;
+    console.log('✅ [MULTAS] Sesión:', user.nombres);
+    await cargarCiclo();
+    await cargarConfig();
+    await cargarSocios();
     await cargarMultas();
     console.log('✅ [MULTAS] Módulo iniciado');
-  } catch (e) { console.error('❌ [MULTAS] Error:', e.message); }
+  } catch (e) {
+    console.error('❌ [MULTAS] Error en inicialización:', e.message);
+  }
 }
 
 async function cargarCiclo() {
   try { const { data } = await window.bcClient.from('ciclos').select('*').eq('estado','activo').maybeSingle(); State.cicloActivo=data; } catch(e){}
 }
+
 async function cargarConfig() {
   try { const { data } = await window.bcClient.from('config_multas').select('*').eq('activa',true); State.config=data||[]; } catch(e){}
 }
+
 async function cargarSocios() {
   try { const { data } = await window.bcClient.from('usuarios').select('*').eq('rol','socio').eq('estado','activo').order('nombres'); State.socios=data||[]; } catch(e){}
 }
+
 async function cargarMultas() {
   try {
     const { data } = await window.bcClient.from('multas').select('*').order('fecha_multa',{ascending:false});
@@ -62,7 +73,6 @@ async function preloadAdmins(ids) {
 function getAdminName(id) { return id?(State.adminCache[id]||'Administrador'):'Sistema'; }
 function getSocio(id) { return State.socios.find(s=>s.id===id); }
 
-// EVENTOS
 function registrarEventos() {
   document.addEventListener('click', (e) => {
     const t=e.target.closest('[data-action]'); if(!t) return;
