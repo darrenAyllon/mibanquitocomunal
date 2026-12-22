@@ -1,19 +1,26 @@
 // ============================================
-// DASHBOARD ADMIN — COMPLETO Y CORREGIDO
+// DASHBOARD ADMIN — Versión Final Estable
 // ============================================
 let currentUser = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
   window.scrollTo(0, 0);
-  
-  // 1. Cliente Supabase
+
+  // 1. Cliente Supabase (definido PRIMERO para evitar errores)
   const client = window.bcClient;
-  if (!client) { window.location.href = '../index.html'; return; }
-  
-  // 2. Sesión desde localStorage
+  if (!client) {
+    console.warn('⚠️ bcClient no disponible');
+    window.location.href = '../index.html';
+    return;
+  }
+
+  // 2. Sesión desde localStorage (no desde Supabase Auth)
   const stored = localStorage.getItem('currentUser');
-  if (!stored) { window.location.href = '../index.html'; return; }
-  
+  if (!stored) {
+    window.location.href = '../index.html';
+    return;
+  }
+
   try {
     currentUser = JSON.parse(stored);
   } catch (e) {
@@ -21,14 +28,16 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.href = '../index.html';
     return;
   }
-  
-  // 3. Verificar rol
+
+  // 3. Verificar rol (sin consultar BD, ya viene en localStorage)
   if (currentUser.rol !== 'admin') {
     window.location.href = '../socio/dashboard.html';
     return;
   }
-  
-  // 4. Inicializar UI
+
+  console.log('✅ Admin autenticado:', currentUser.nombres);
+
+  // 4. Renderizar UI
   renderUserInfo(currentUser);
   actualizarBienvenida(currentUser);
   inicializarModoOscuro();
@@ -36,8 +45,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   configurarBottomNav();
   configurarPerfil();
   configurarLogout();
-  
-  // 5. Cargar datos
+
+  // 5. Cargar datos (con delay para que la UI se pinte primero)
   setTimeout(async () => {
     await cargarMetricas();
     await cargarGraficoFondo();
@@ -81,7 +90,7 @@ function actualizarBienvenida(user) {
   const fechaEl = document.getElementById('welcomeDate');
   if (fechaEl) fechaEl.textContent = fecha.charAt(0).toUpperCase() + fecha.slice(1);
   const semEl = document.getElementById('welcomeSemana');
-  if (semEl) semEl.textContent = `Sem ${Math.ceil(hoy.getDate()/7)}`;
+  if (semEl) semEl.textContent = `Sem ${Math.ceil(hoy.getDate() / 7)}`;
   const diasHastaLunes = (1 - hoy.getDay() + 7) % 7;
   let texto = '—';
   if (diasHastaLunes === 0) texto = 'Hoy';
@@ -95,14 +104,12 @@ function actualizarBienvenida(user) {
 // DARK MODE
 // ============================================
 function inicializarModoOscuro() {
+  const toggle = document.getElementById('themeToggle');
+  const icon = document.getElementById('themeIcon');
   if (localStorage.getItem('bc_theme') === 'dark') {
     document.body.classList.add('dark-mode');
+    if (icon) icon.textContent = '☀️';
   }
-  const icon = document.getElementById('themeIcon');
-  const dark = document.body.classList.contains('dark-mode');
-  if (icon) icon.textContent = dark ? '☀️' : '🌙';
-  
-  const toggle = document.getElementById('themeToggle');
   if (toggle) {
     toggle.addEventListener('click', () => {
       document.body.classList.toggle('dark-mode');
@@ -149,7 +156,9 @@ function configurarBottomNav() {
       backdrop.classList.add('active');
     });
     backdrop.addEventListener('click', close);
-    sheet.querySelectorAll('.sheet-item').forEach(item => item.addEventListener('click', close));
+    sheet.querySelectorAll('.sheet-item').forEach(item =>
+      item.addEventListener('click', close)
+    );
   }
 }
 
@@ -201,7 +210,7 @@ function configurarPerfil() {
       if (e.target === modal) modal.classList.remove('active');
     });
   }
-  
+
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -211,13 +220,13 @@ function configurarPerfil() {
       if (tab) tab.classList.add('active');
     });
   });
-  
+
   const saveBtn = document.getElementById('saveProfileBtn');
   if (saveBtn) saveBtn.addEventListener('click', guardarDatosPerfil);
-  
+
   const passBtn = document.getElementById('changePasswordBtn');
   if (passBtn) passBtn.addEventListener('click', cambiarPassword);
-  
+
   const uploadBtn = document.getElementById('uploadPhotoBtn');
   const photoInput = document.getElementById('photoInput');
   if (uploadBtn && photoInput) {
@@ -266,11 +275,17 @@ async function guardarDatosPerfil() {
     Object.assign(currentUser, updates);
     renderUserInfo(currentUser);
     localStorage.setItem('currentUser', JSON.stringify(currentUser));
-    if (window.modalGlobal) window.modalGlobal.success('Perfil Actualizado', 'Tus datos se han guardado correctamente.');
-    else alert('✅ Perfil actualizado');
+    if (window.modalGlobal) {
+      window.modalGlobal.success('Perfil Actualizado', 'Tus datos se han guardado correctamente.');
+    } else {
+      alert('✅ Perfil actualizado');
+    }
   } catch (err) {
-    if (window.modalGlobal) window.modalGlobal.error('Error al Guardar', err.message);
-    else alert('❌ ' + err.message);
+    if (window.modalGlobal) {
+      window.modalGlobal.error('Error al Guardar', err.message);
+    } else {
+      alert('❌ ' + err.message);
+    }
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = 'Guardar Cambios'; }
   }
@@ -292,10 +307,14 @@ async function cambiarPassword() {
   }
   if (btn) { btn.disabled = true; btn.textContent = 'Cambiando...'; }
   try {
+    // Actualizar directamente en la tabla usuarios (no usa Supabase Auth)
     const { error } = await window.bcClient.from('usuarios').update({ contrasena: nueva }).eq('id', currentUser.id);
     if (error) throw error;
-    if (window.modalGlobal) window.modalGlobal.success('Contraseña Cambiada', 'Actualizada correctamente');
-    else alert('✅ Contraseña actualizada');
+    if (window.modalGlobal) {
+      window.modalGlobal.success('Contraseña Cambiada', 'Actualizada correctamente');
+    } else {
+      alert('✅ Contraseña actualizada');
+    }
     document.getElementById('currentPassword').value = '';
     document.getElementById('newPassword').value = '';
     document.getElementById('confirmPassword').value = '';
@@ -341,51 +360,59 @@ async function cargarMetricas() {
   const client = window.bcClient;
   if (!client) return;
   try {
-    // Socios
-    const { data: socios } = await client.from('usuarios').select('id').eq('rol', 'socio');
-    const totalSocios = (socios || []).length;
-    
-    // Ahorros
+    const { data: ciclo } = await client.from('ciclos').select('*').eq('estado', 'activo').maybeSingle();
+    if (ciclo) {
+      const el = document.getElementById('welcomeCiclo');
+      if (el) el.textContent = ciclo.nombre;
+    }
+
     const { data: ahorros } = await client.from('ahorros').select('monto');
     const totalAhorros = (ahorros || []).reduce((s, a) => s + parseFloat(a.monto || 0), 0);
-    
-    // Préstamos
+
     const { data: prestamos } = await client.from('prestamos').select('saldo_pendiente, estado');
     const totalPrestado = (prestamos || []).filter(p => p.estado !== 'pagado').reduce((s, p) => s + parseFloat(p.saldo_pendiente || 0), 0);
-    const prestamosActivos = (prestamos || []).filter(p => p.estado === 'activo').length;
-    
-    // Multas
+
     const { data: multas } = await client.from('multas').select('monto, estado');
     const totalMultas = (multas || []).filter(m => m.estado === 'pendiente').reduce((s, m) => s + parseFloat(m.monto || 0), 0);
-    const multasPendientes = (multas || []).filter(m => m.estado === 'pendiente').length;
     const totalMultasPagadas = (multas || []).filter(m => m.estado === 'pagada').reduce((s, m) => s + parseFloat(m.monto || 0), 0);
-    
-    // Morosos
+
     const { data: morosos } = await client.from('prestamos').select('usuario_id').eq('estado', 'moratorio');
     const countMorosos = new Set((morosos || []).map(p => p.usuario_id)).size;
-    
-    // Fondo
+
     const fondoCaja = totalAhorros + totalMultasPagadas - totalPrestado;
-    
-    // Actualizar UI
-    setText('metricSocios', totalSocios);
-    setText('metricPrestamos', prestamosActivos);
-    setText('metricMultas', totalMultas);
-    setText('metricFondo', `S/ ${fondoCaja.toFixed(2)}`);
-    setText('metricMorosos', countMorosos);
-    
-    // Badges del sidebar
-    setText('badgePrestamos', prestamosActivos);
-    setText('badgeMultas', multasPendientes);
-    setText('badgeSocios', totalSocios);
-  } catch (err) { 
-    console.warn('Métricas:', err.message); 
+
+    animarContador('metricCaja', fondoCaja, true);
+    animarContador('metricPrestado', totalPrestado, true);
+    animarContador('metricMultas', totalMultas, true);
+    animarContador('metricMorosos', countMorosos, false);
+
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setText('metricPrestadosCount', (prestamos || []).length);
+    setText('metricMultasCount', (multas || []).filter(m => m.estado === 'pendiente').length);
+    setText('badgePrestamos', (prestamos || []).filter(p => p.estado === 'activo').length);
+    setText('badgeMultas', (multas || []).filter(m => m.estado === 'pendiente').length);
+  } catch (err) {
+    console.warn('Métricas:', err.message);
   }
 }
 
-function setText(id, val) {
+function animarContador(id, target, isCurrency) {
   const el = document.getElementById(id);
-  if (el) el.textContent = val;
+  if (!el) return;
+  const duration = 1200;
+  const start = performance.now();
+  function update(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const current = target * eased;
+    if (isCurrency) {
+      el.textContent = `S/ ${current.toFixed(2)}`;
+    } else {
+      el.textContent = Math.round(current);
+    }
+    if (progress < 1) requestAnimationFrame(update);
+  }
+  requestAnimationFrame(update);
 }
 
 // ============================================
@@ -398,19 +425,54 @@ async function cargarGraficoFondo() {
   try {
     const { data: ahorros } = await client.from('ahorros').select('monto, semana_numero').order('semana_numero');
     const semanas = {};
-    (ahorros || []).forEach(a => { const s = a.semana_numero || 1; semanas[s] = (semanas[s] || 0) + parseFloat(a.monto || 0); });
-    const labels = Object.keys(semanas).sort((a,b)=>a-b).map(s=>`Sem ${s}`);
-    const values = Object.keys(semanas).sort((a,b)=>a-b).map(s=>semanas[s]);
-    if (labels.length === 0) { labels.push('Sem 1','Sem 2','Sem 3','Sem 4'); values.push(0,0,0,0); }
+    (ahorros || []).forEach(a => {
+      const s = a.semana_numero || 1;
+      semanas[s] = (semanas[s] || 0) + parseFloat(a.monto || 0);
+    });
+    const labels = Object.keys(semanas).sort((a, b) => a - b).map(s => `Sem ${s}`);
+    const values = Object.keys(semanas).sort((a, b) => a - b).map(s => semanas[s]);
+    if (labels.length === 0) {
+      labels.push('Sem 1', 'Sem 2', 'Sem 3', 'Sem 4');
+      values.push(0, 0, 0, 0);
+    }
     const isDark = document.body.classList.contains('dark-mode');
     const gridColor = isDark ? 'rgba(148,163,184,0.1)' : '#f1f5f9';
     const textColor = isDark ? '#94a3b8' : '#64748b';
     new Chart(ctx, {
       type: 'line',
-      data: { labels, datasets: [{ label: 'Ahorros Acumulados (S/)', data: values, borderColor: '#d946ef', backgroundColor: 'rgba(217,70,239,0.1)', borderWidth: 3, fill: true, tension: 0.4, pointBackgroundColor: '#6d28d9', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 5 }]},
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: textColor } } }, scales: { y: { beginAtZero: true, ticks: { color: textColor, callback: v => 'S/ ' + v.toLocaleString() }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } } }
+      data: {
+        labels,
+        datasets: [{
+          label: 'Ahorros Acumulados (S/)',
+          data: values,
+          borderColor: '#d946ef',
+          backgroundColor: 'rgba(217,70,239,0.1)',
+          borderWidth: 3,
+          fill: true,
+          tension: 0.4,
+          pointBackgroundColor: '#6d28d9',
+          pointBorderColor: '#fff',
+          pointBorderWidth: 2,
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: textColor } } },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: { color: textColor, callback: v => 'S/ ' + v.toLocaleString() },
+            grid: { color: gridColor }
+          },
+          x: { ticks: { color: textColor }, grid: { display: false } }
+        }
+      }
     });
-  } catch (err) { console.warn('Gráfico:', err.message); }
+  } catch (err) {
+    console.warn('Gráfico:', err.message);
+  }
 }
 
 // ============================================
@@ -423,23 +485,30 @@ async function cargarPrestamosVencimiento() {
   try {
     const hoy = new Date();
     const en7dias = new Date(hoy.getTime() + 7 * 86400000);
-    const { data: prestamos } = await client.from('prestamos').select('*').eq('estado', 'activo').lte('fecha_vencimiento', en7dias.toISOString().split('T')[0]);
-    if (!prestamos || prestamos.length === 0) { 
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted)">Sin préstamos por vencer</td></tr>'; 
-      return; 
+    const { data: prestamos } = await client.from('prestamos')
+      .select('id, monto_total, tasa_interes, fecha_vencimiento, usuarios(nombres, apellidos, dni)')
+      .eq('estado', 'activo')
+      .lte('fecha_vencimiento', en7dias.toISOString().split('T')[0]);
+    if (!prestamos || prestamos.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:20px;color:var(--text-muted)">Sin préstamos por vencer</td></tr>';
+      return;
     }
-    const { data: usuarios } = await client.from('usuarios').select('id, nombres, apellidos, dni');
-    const mapUsuarios = {};
-    (usuarios || []).forEach(u => mapUsuarios[u.id] = u);
-    
     tbody.innerHTML = prestamos.map(p => {
-      const u = mapUsuarios[p.usuario_id] || {};
       const dias = Math.ceil((new Date(p.fecha_vencimiento) - hoy) / 86400000);
       const cls = dias <= 2 ? 'status-moratorio' : 'status-pendiente';
       const txt = dias <= 0 ? 'VENCIDO' : `${dias} días`;
-      return `<tr><td><strong>${u.nombres || 'N/A'} ${u.apellidos || ''}</strong><div style="font-size:0.7rem;color:var(--text-muted)">DNI: ${u.dni || '—'}</div></td><td><strong>S/ ${parseFloat(p.monto_total || 0).toFixed(2)}</strong></td><td>${p.tasa_interes || 0}%</td><td>${p.fecha_vencimiento ? new Date(p.fecha_vencimiento).toLocaleDateString('es-PE') : '—'}</td><td><span class="status-badge ${cls}">${txt}</span></td></tr>`;
+      return `<tr>
+        <td><strong>${p.usuarios?.nombres || 'N/A'} ${p.usuarios?.apellidos || ''}</strong>
+        <div style="font-size:0.7rem;color:var(--text-muted)">DNI: ${p.usuarios?.dni || '—'}</div></td>
+        <td><strong>S/ ${parseFloat(p.monto_total || 0).toFixed(2)}</strong></td>
+        <td>${p.tasa_interes || 0}%</td>
+        <td>${p.fecha_vencimiento ? new Date(p.fecha_vencimiento).toLocaleDateString('es-PE') : '—'}</td>
+        <td><span class="status-badge ${cls}">${txt}</span></td>
+      </tr>`;
     }).join('');
-  } catch (err) { console.warn('Préstamos:', err.message); }
+  } catch (err) {
+    console.warn('Préstamos:', err.message);
+  }
 }
 
 // ============================================
@@ -450,11 +519,22 @@ async function cargarSociosRecientes() {
   const tbody = document.getElementById('tablaSociosRecientes');
   if (!tbody) return;
   try {
-    const { data: socios } = await client.from('usuarios').select('dni, nombres, apellidos, rol, estado').eq('rol', 'socio').order('created_at', { ascending: false }).limit(5);
-    if (!socios || socios.length === 0) { 
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">Sin socios</td></tr>'; 
-      return; 
+    const { data: socios } = await client.from('usuarios')
+      .select('dni, nombres, apellidos, rol, estado')
+      .eq('rol', 'socio')
+      .order('created_at', { ascending: false })
+      .limit(5);
+    if (!socios || socios.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:20px">Sin socios</td></tr>';
+      return;
     }
-    tbody.innerHTML = socios.map(s => `<tr><td><strong>${s.dni}</strong></td><td>${s.nombres} ${s.apellidos}</td><td><span class="status-badge ${s.estado === 'activo' ? 'status-activo' : 'status-moratorio'}">${s.estado}</span></td><td>S/ 0.00</td></tr>`).join('');
-  } catch (err) { console.warn('Socios:', err.message); }
+    tbody.innerHTML = socios.map(s => `<tr>
+      <td><strong>${s.dni}</strong></td>
+      <td>${s.nombres} ${s.apellidos}</td>
+      <td><span class="status-badge status-activo">${s.rol}</span></td>
+      <td><span class="status-badge status-${s.estado}">${s.estado}</span></td>
+    </tr>`).join('');
+  } catch (err) {
+    console.warn('Socios:', err.message);
+  }
 }
